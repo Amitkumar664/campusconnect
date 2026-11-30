@@ -127,11 +127,11 @@ const TicketVerification = () => {
 
         {/* Event Selector Dropdown */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[#64748B]">Active Event:</span>
+          <span className="text-xs text-slate-400">Active Event:</span>
           <select
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="px-4 py-2 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs font-semibold text-white focus:outline-none focus:border-[#387ED1]"
+            className="px-4 py-2 rounded-xl bg-[#161233] border border-purple-500/25 text-xs font-semibold text-white focus:outline-none focus:border-cyan-400"
           >
             {events.map((e) => (
               <option key={e._id} value={e._id}>
@@ -142,47 +142,47 @@ const TicketVerification = () => {
         </div>
       </div>
 
-      {/* Live Door Stats Bar (Inspired directly by the Hi.events reference image!) */}
+      {/* Live Door Stats Bar */}
       {doorData?.stats && (
         <div className="grid grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-md text-center">
-            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Total Passes</span>
+          <div className="p-5 rounded-2xl bg-[#0E0C22]/90 border border-purple-500/20 shadow-md text-center">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Passes</span>
             <h3 className="text-3xl font-display font-bold text-white mt-1">{doorData.stats.total}</h3>
-            <p className="text-[11px] text-[#94A3B8] mt-0.5">Registered attendees</p>
+            <p className="text-[11px] text-slate-400 mt-0.5">Registered attendees</p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#0F172A] border border-[#10B981]/30 shadow-md text-center bg-gradient-to-b from-[#10B981]/10 to-transparent">
-            <span className="text-[11px] font-bold text-[#10B981] uppercase tracking-wider">Checked In</span>
-            <h3 className="text-3xl font-display font-bold text-[#10B981] mt-1">{doorData.stats.checkedIn}</h3>
-            <p className="text-[11px] text-[#10B981]/80 mt-0.5">Inside the venue</p>
+          <div className="p-5 rounded-2xl bg-[#0E0C22]/90 border border-emerald-500/30 shadow-md text-center bg-gradient-to-b from-emerald-500/10 to-transparent">
+            <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Checked In</span>
+            <h3 className="text-3xl font-display font-bold text-emerald-400 mt-1">{doorData.stats.checkedIn}</h3>
+            <p className="text-[11px] text-emerald-400/80 mt-0.5">Inside the venue</p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-md text-center">
-            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Remaining</span>
-            <h3 className="text-3xl font-display font-bold text-[#F59E0B] mt-1">{doorData.stats.remaining}</h3>
-            <p className="text-[11px] text-[#94A3B8] mt-0.5">Expected to arrive</p>
+          <div className="p-5 rounded-2xl bg-[#0E0C22]/90 border border-purple-500/20 shadow-md text-center">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Remaining</span>
+            <h3 className="text-3xl font-display font-bold text-amber-400 mt-1">{doorData.stats.remaining}</h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">Expected to arrive</p>
           </div>
         </div>
       )}
 
       {/* Fast QR / Code Scanner Input */}
-      <div className="p-6 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-xl space-y-4">
+      <div className="p-6 rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/25 shadow-xl space-y-4">
         <form onSubmit={handleVerifyScan} className="flex gap-2">
           <div className="relative flex-1">
-            <QrCode className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#387ED1]" />
+            <QrCode className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400" />
             <input
               type="text"
               autoFocus
               value={scanQuery}
               onChange={(e) => setScanQuery(e.target.value)}
               placeholder="Search by student name, order #, ticket code (e.g. CC-TKT-HACK01) or scan QR..."
-              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#1E293B] border border-[#334155] text-sm text-white placeholder-[#64748B] focus:outline-none focus:border-[#387ED1]"
+              className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#161233] border border-purple-500/25 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
           </div>
           <button
             type="submit"
             disabled={verifying}
-            className="px-6 py-3 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-2 cursor-pointer"
           >
             {verifying ? 'Scanning...' : 'Verify Ticket'}
           </button>
@@ -195,10 +195,10 @@ const TicketVerification = () => {
             animate={{ opacity: 1, y: 0 }}
             className={`p-4 rounded-xl text-xs flex items-center justify-between border ${
               scanResult.verificationStatus === 'valid'
-                ? 'bg-[#10B981]/20 border-[#10B981]/40 text-[#10B981]'
+                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
                 : scanResult.verificationStatus === 'already_used'
-                ? 'bg-[#F59E0B]/20 border-[#F59E0B]/40 text-[#F59E0B]'
-                : 'bg-[#EF4444]/20 border-[#EF4444]/40 text-[#EF4444]'
+                ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
+                : 'bg-rose-500/20 border-rose-500/40 text-rose-300'
             }`}
           >
             <div className="flex items-center gap-3">
@@ -222,7 +222,7 @@ const TicketVerification = () => {
 
             <button
               onClick={() => setScanResult(null)}
-              className="text-xs font-semibold underline ml-4"
+              className="text-xs font-semibold underline ml-4 cursor-pointer"
             >
               Dismiss
             </button>
@@ -230,12 +230,12 @@ const TicketVerification = () => {
         )}
       </div>
 
-      {/* Door Staff Attendee List (Matching Hi.events reference layout: Aoife Brennan, Marcus Whitfield style check-in list) */}
-      <div className="rounded-2xl bg-[#0F172A] border border-[#1E293B] overflow-hidden shadow-xl">
-        <div className="p-4 border-b border-[#1E293B] bg-[#0B0F19] flex flex-wrap items-center justify-between gap-3">
+      {/* Door Staff Attendee List */}
+      <div className="rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 overflow-hidden shadow-xl">
+        <div className="p-4 border-b border-purple-500/20 bg-[#161233] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-white uppercase tracking-wider">Attendee Door List</span>
-            <span className="text-xs text-[#64748B]">({doorData?.attendees?.length || 0} loaded)</span>
+            <span className="text-xs text-slate-400">({doorData?.attendees?.length || 0} loaded)</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -247,10 +247,10 @@ const TicketVerification = () => {
               <button
                 key={f.id}
                 onClick={() => setListFilter(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   listFilter === f.id
-                    ? 'bg-[#1E293B] text-white border border-[#334155]'
-                    : 'text-[#64748B] hover:text-white'
+                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {f.label}
@@ -259,13 +259,13 @@ const TicketVerification = () => {
           </div>
         </div>
 
-        <div className="divide-y divide-[#1E293B]">
+        <div className="divide-y divide-purple-500/15">
           {loading ? (
-            <div className="py-12 text-center text-xs text-[#64748B]">
+            <div className="py-12 text-center text-xs text-slate-400">
               Loading door roster...
             </div>
           ) : doorData?.attendees?.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#64748B]">
+            <div className="py-12 text-center text-xs text-slate-400">
               No matching attendees found for this filter.
             </div>
           ) : (
@@ -274,14 +274,14 @@ const TicketVerification = () => {
               return (
                 <div
                   key={att._id}
-                  className="p-4 hover:bg-[#1E293B]/40 transition-colors flex items-center justify-between gap-4"
+                  className="p-4 hover:bg-purple-500/10 transition-colors flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
                     <div
                       className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 ${
                         isCheckedIn
-                          ? 'bg-[#10B981] text-white shadow-[0_0_12px_rgba(16,185,129,0.4)]'
-                          : 'bg-[#1E293B] text-[#94A3B8] border border-[#334155]'
+                          ? 'bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                          : 'bg-[#161233] text-slate-300 border border-purple-500/30'
                       }`}
                     >
                       {isCheckedIn ? (
@@ -295,14 +295,14 @@ const TicketVerification = () => {
                       <h4 className="text-sm font-bold text-white">
                         {att.attendeeDetails?.fullName || att.user?.fullName}
                       </h4>
-                      <div className="flex items-center gap-2 text-xs text-[#64748B] font-mono mt-0.5">
-                        <span className="text-[#60A5FA] font-bold">{att.ticketCode}</span>
+                      <div className="flex items-center gap-2 text-xs text-slate-400 font-mono mt-0.5">
+                        <span className="text-cyan-300 font-bold">{att.ticketCode}</span>
                         <span>•</span>
                         <span>{att.attendeeDetails?.department || att.user?.department || 'Student'}</span>
                         {isCheckedIn && att.checkedInAt && (
                           <>
                             <span>•</span>
-                            <span className="text-[#10B981]">
+                            <span className="text-emerald-400">
                               Checked in at {new Date(att.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </>
@@ -314,10 +314,10 @@ const TicketVerification = () => {
                   {/* Fast Door Action Button */}
                   <button
                     onClick={() => handleToggleCheckIn(att)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm cursor-pointer ${
                       isCheckedIn
-                        ? 'bg-[#EF4444]/20 hover:bg-[#EF4444] text-[#EF4444] hover:text-white border border-[#EF4444]/40'
-                        : 'bg-[#10B981] hover:bg-[#059669] text-white'
+                        ? 'bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40'
+                        : 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-[0_0_12px_rgba(16,185,129,0.3)]'
                     }`}
                   >
                     {isCheckedIn ? 'Check Out / Undo' : 'Check In'}

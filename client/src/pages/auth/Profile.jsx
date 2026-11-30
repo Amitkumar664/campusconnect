@@ -50,41 +50,41 @@ const Profile = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-display font-extrabold text-white tracking-tight flex items-center gap-2.5">
-          <User className="w-6 h-6 text-[#387ED1]" />
+          <User className="w-6 h-6 text-cyan-400" />
           <span>Account Settings & Profile</span>
         </h1>
-        <p className="text-xs text-[#94A3B8] mt-1">
+        <p className="text-xs text-slate-400 mt-1">
           Manage your personal campus profile and credentials.
         </p>
       </div>
 
       {/* Profile Overview Card */}
-      <div className="p-6 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-xl flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#387ED1] to-[#2563EB] text-white font-extrabold text-2xl flex items-center justify-center shadow-lg">
+      <div className="p-6 rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 shadow-xl flex items-center gap-4">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#7C3AED] via-[#6366F1] to-[#06B6D4] text-white font-extrabold text-2xl flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
           {user?.fullName?.charAt(0) || 'U'}
         </div>
         <div>
           <h2 className="text-lg font-bold text-white">{user?.fullName}</h2>
           <div className="flex items-center gap-2 mt-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#387ED1]/20 text-[#60A5FA] border border-[#387ED1]/30">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gradient-to-r from-purple-500/20 to-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono">
               {user?.role}
             </span>
-            <span className="text-xs text-[#64748B] font-mono">ID: {user?.studentOrEmployeeId}</span>
+            <span className="text-xs text-slate-400 font-mono">ID: {user?.studentOrEmployeeId}</span>
           </div>
-          <p className="text-xs text-[#94A3B8] mt-1">{user?.email} • {user?.department}</p>
+          <p className="text-xs text-slate-400 mt-1">{user?.email} • {user?.department}</p>
         </div>
       </div>
 
       {/* Edit Profile Form */}
-      <div className="p-6 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-xl space-y-4">
+      <div className="p-6 rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 shadow-xl space-y-4">
         <h3 className="text-sm font-bold text-white uppercase tracking-wider">Update Profile Information</h3>
 
         {profileMsg.text && (
           <div
             className={`p-3.5 rounded-xl text-xs flex items-center gap-2 ${
               profileMsg.type === 'error'
-                ? 'bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444]'
-                : 'bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981]'
+                ? 'bg-rose-500/15 border border-rose-500/30 text-rose-300'
+                : 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400'
             }`}
           >
             {profileMsg.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
@@ -95,36 +95,36 @@ const Profile = () => {
         <form onSubmit={handleProfileSubmit} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[#94A3B8] font-medium mb-1">Full Name</label>
+              <label className="block text-slate-400 font-medium mb-1">Full Name</label>
               <input
                 type="text"
                 required
                 value={profileData.fullName}
                 onChange={(e) => setProfileData({ ...profileData, fullName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
               />
             </div>
 
             <div>
-              <label className="block text-[#94A3B8] font-medium mb-1">Contact Phone</label>
+              <label className="block text-slate-400 font-medium mb-1">Contact Phone</label>
               <input
                 type="text"
                 value={profileData.phone}
                 onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
                 placeholder="+91 98765 00000"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[#94A3B8] font-medium mb-1">Department</label>
+            <label className="block text-slate-400 font-medium mb-1">Department</label>
             <input
               type="text"
               required
               value={profileData.department}
               onChange={(e) => setProfileData({ ...profileData, department: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
           </div>
 
@@ -132,7 +132,7 @@ const Profile = () => {
             <button
               type="submit"
               disabled={profileLoading}
-              className="px-5 py-2.5 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] disabled:opacity-50 text-white font-semibold text-xs shadow-md transition-all"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
             >
               {profileLoading ? 'Saving changes...' : 'Save Profile Changes'}
             </button>

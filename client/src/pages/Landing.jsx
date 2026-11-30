@@ -1,1002 +1,1148 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Calendar,
-  Clock,
-  MapPin,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Star,
-  Search,
   Sparkles,
-  Zap,
-  ShieldCheck,
-  Trophy,
-  Users,
-  Code2,
-  Tv,
-  QrCode,
+  Search,
+  Calendar,
+  MapPin,
+  RotateCcw,
   Ticket,
   ChevronDown,
-  ChevronUp,
+  ArrowRight,
+  ShieldCheck,
+  Star,
+  Send,
   Flame,
-  Globe,
+  Music,
+  Film,
+  Trophy,
+  Phone,
+  CheckCircle2,
+  Users,
+  Clock,
+  LogOut,
+  SlidersHorizontal,
+  Code2,
+  Brain,
+  Rocket,
+  Camera,
+  BookOpen,
+  Laptop,
+  Gamepad2,
+  CircleDot,
   Radio,
-  ExternalLink
+  Mail,
+  HelpCircle,
+  Menu,
+  X,
+  Compass,
+  Check,
+  User,
+  ExternalLink,
+  ChevronRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { eventAPI } from '../services/api';
+
+// ==========================================
+// 1. MENU CONFIGURATION PER USER SPECIFICATION
+// ==========================================
+const MENU_ITEMS = [
+  {
+    id: 'home',
+    label: 'Home',
+    type: 'link'
+  },
+  {
+    id: 'all-events',
+    label: 'All Events',
+    type: 'dropdown',
+    items: [
+      { id: 'all-upcoming', label: 'All Upcoming Events', icon: Sparkles, query: '' },
+      { id: 'all-featured', label: 'Featured Campus Highlights', icon: Flame, query: 'featured' },
+      { id: 'all-free', label: 'Free Student Passes', icon: Ticket, query: 'free' },
+      { id: 'all-festivals', label: 'Flagship Cultural Fests', icon: Music, query: 'festival' }
+    ]
+  },
+  {
+    id: 'hackathons',
+    label: 'Hackathons',
+    type: 'dropdown',
+    category: 'hackathon',
+    items: [
+      { id: 'coding-hackathons', label: 'Coding Hackathons', icon: Code2, query: 'coding' },
+      { id: 'ai-ml-hackathons', label: 'AI/ML Hackathons', icon: Brain, query: 'ai' },
+      { id: 'startup-hackathons', label: 'Startup Hackathons', icon: Rocket, query: 'startup' },
+      { id: 'innovation-challenges', label: 'Innovation Challenges', icon: Sparkles, query: 'innovation' }
+    ]
+  },
+  {
+    id: 'events',
+    label: 'Events',
+    type: 'dropdown',
+    category: 'events',
+    items: [
+      { id: 'music-concerts', label: 'Music & Concerts', icon: Music, query: 'music' },
+      { id: 'dj-nights', label: 'DJ Nights', icon: Radio, query: 'dj' },
+      { id: 'dance-shows', label: 'Dance Shows', icon: Flame, query: 'dance' },
+      { id: 'cultural-events', label: 'Cultural Events', icon: Sparkles, query: 'cultural' },
+      { id: 'photography-exhibitions', label: 'Photography Exhibitions', icon: Camera, query: 'photography' },
+      { id: 'workshops-seminars', label: 'Workshops & Seminars', icon: BookOpen, query: 'workshop' },
+      { id: 'tech-events', label: 'Tech Events', icon: Laptop, query: 'tech' },
+      { id: 'festivals-celebrations', label: 'Festivals & Celebrations', icon: Compass, query: 'festival' }
+    ]
+  },
+  {
+    id: 'sports',
+    label: 'Sports',
+    type: 'dropdown',
+    category: 'sports',
+    items: [
+      { id: 'cricket', label: 'Cricket', icon: Trophy, query: 'cricket' },
+      { id: 'football', label: 'Football', icon: Trophy, query: 'football' },
+      { id: 'basketball', label: 'Basketball', icon: Trophy, query: 'basketball' },
+      { id: 'badminton', label: 'Badminton', icon: Trophy, query: 'badminton' },
+      { id: 'volleyball', label: 'Volleyball', icon: CircleDot, query: 'volleyball' },
+      { id: 'esports', label: 'Esports', icon: Gamepad2, query: 'esports' },
+      { id: 'athletics', label: 'Athletics', icon: Flame, query: 'athletics' }
+    ]
+  },
+  {
+    id: 'contacts',
+    label: 'Contacts',
+    type: 'dropdown',
+    items: [
+      { id: 'contact-organizers', label: 'Event Organizers', icon: Users, targetId: 'contact-organizers' },
+      { id: 'contact-support', label: 'Support Team', icon: HelpCircle, targetId: 'contact-support' },
+      { id: 'contact-us', label: 'Contact Us', icon: Mail, targetId: 'footer-contact' }
+    ]
+  }
+];
+
+const MY_TICKETS_MENU = [
+  { label: 'Upcoming Bookings', path: '/student/my-tickets', icon: Ticket },
+  { label: 'Booking History', path: '/student/my-bookings', icon: Clock },
+  { label: 'Cancelled Tickets', path: '/student/my-tickets', icon: CheckCircle2 }
+];
+
+const DATES = [
+  'All Dates',
+  'Today',
+  'This Weekend',
+  'Next 7 Days',
+  'This Month'
+];
 
 const Landing = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
 
-  // If already authenticated, redirect to corresponding dashboard
-  if (isAuthenticated && user) {
-    if (user.role === 'admin') return <Navigate to="/admin/analytics" replace />;
-    return <Navigate to="/student/dashboard" replace />;
-  }
+  // Events from backend
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // --- Live Countdown Timer State (Matches the 140 00 29 57 counter in CONFERIO screenshot) ---
-  const [timeLeft, setTimeLeft] = useState({
-    days: 140,
-    hours: 12,
-    mins: 29,
-    secs: 57
-  });
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [activeSubcategory, setActiveSubcategory] = useState(null);
+  const [selectedDateFilter, setSelectedDateFilter] = useState('All Dates');
+  const [selectedTicketType, setSelectedTicketType] = useState('all');
 
+  // UI state for dropdowns
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState({});
+  const [ticketsDropdownOpen, setTicketsDropdownOpen] = useState(false);
+  const dropdownTimeoutRef = useRef(null);
+
+  // Newsletter email state
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+
+  // Fetch real events from database
   useEffect(() => {
-    // Target date set to an upcoming flagship festival date
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 140);
-    targetDate.setHours(targetDate.getHours() + 12);
-    targetDate.setMinutes(targetDate.getMinutes() + 30);
-
-    const timer = setInterval(() => {
-      const now = new Date().getTime();
-      const distance = targetDate.getTime() - now;
-
-      if (distance <= 0) {
-        clearInterval(timer);
-      } else {
-        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((distance % (1000 * 60)) / 1000);
-
-        setTimeLeft({
-          days: days < 10 ? `0${days}` : days,
-          hours: hours < 10 ? `0${hours}` : hours,
-          mins: mins < 10 ? `0${mins}` : mins,
-          secs: secs < 10 ? `0${secs}` : secs
-        });
+    const loadEvents = async () => {
+      try {
+        setLoading(true);
+        const res = await eventAPI.getAll();
+        if (res.data.success && res.data.events) {
+          setEvents(res.data.events);
+        }
+      } catch (err) {
+        console.error('Failed to load events for landing page:', err);
+      } finally {
+        setLoading(false);
       }
-    }, 1000);
-
-    return () => clearInterval(timer);
+    };
+    loadEvents();
   }, []);
 
-  // --- Interactive Door Check-in Desk State (Hi.events front door view) ---
-  const [attendees, setAttendees] = useState([
-    { id: '1', name: 'Aoife Brennan', code: 'A-06FNGUA', type: 'General admit', checkedIn: true },
-    { id: '2', name: 'Marcus Whitfield', code: 'A-00XJQ8U', type: 'General admit', checkedIn: true },
-    { id: '3', name: 'Priya Raghunathan', code: 'A-JVXNJAB', type: 'Research Lead', checkedIn: true },
-    { id: '4', name: 'Tomás Ferreira', code: 'A-2DJDXV2', type: 'General admit', checkedIn: false },
-    { id: '5', name: 'Hannah Okonkwo', code: 'A-89KLP12', type: 'Hackathon VIP', checkedIn: false },
-    { id: '6', name: 'Arjun Mehta', code: 'A-77PLQ99', type: 'AI Station 4', checkedIn: false }
-  ]);
-  const [doorSearch, setDoorSearch] = useState('');
-  const [doorFilter, setDoorFilter] = useState('all'); // all, remaining, checked_in
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (!e.target.closest('.dropdown-trigger') && !e.target.closest('.dropdown-container')) {
+        setOpenDropdown(null);
+        setTicketsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, []);
 
-  const toggleCheckIn = (id) => {
-    setAttendees((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, checkedIn: !item.checkedIn } : item
-      )
-    );
+  const handleDropdownEnter = (id) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    setOpenDropdown(id);
+    setTicketsDropdownOpen(false);
   };
 
-  const checkedInCount = attendees.filter((a) => a.checkedIn).length;
-  const remainingCount = attendees.length - checkedInCount;
+  const handleDropdownLeave = () => {
+    dropdownTimeoutRef.current = setTimeout(() => {
+      setOpenDropdown(null);
+    }, 200);
+  };
 
-  const filteredAttendees = useMemo(() => {
-    return attendees.filter((a) => {
-      const match =
-        a.name.toLowerCase().includes(doorSearch.toLowerCase()) ||
-        a.code.toLowerCase().includes(doorSearch.toLowerCase()) ||
-        a.type.toLowerCase().includes(doorSearch.toLowerCase());
-      if (!match) return false;
-      if (doorFilter === 'remaining') return !a.checkedIn;
-      if (doorFilter === 'checked_in') return a.checkedIn;
+  // Filtered Events
+  const filteredEvents = useMemo(() => {
+    return events.filter((ev) => {
+      // 1. Category filter
+      if (selectedCategory !== 'all') {
+        const cat = (ev.category || '').toLowerCase();
+        const type = (ev.eventType || '').toLowerCase();
+        if (selectedCategory === 'hackathon' && !cat.includes('hackathon') && !type.includes('hackathon')) return false;
+        if (selectedCategory === 'sports' && !cat.includes('sport') && !cat.includes('cricket') && !cat.includes('football')) return false;
+        if (selectedCategory === 'events' && (cat.includes('hackathon') || cat.includes('sport'))) return false;
+      }
+
+      // 2. Subcategory / Keyword filter
+      if (activeSubcategory && activeSubcategory.query) {
+        const subQ = activeSubcategory.query.toLowerCase();
+        const titleMatch = (ev.title || '').toLowerCase().includes(subQ);
+        const descMatch = (ev.description || '').toLowerCase().includes(subQ);
+        const catMatch = (ev.category || '').toLowerCase().includes(subQ);
+        const typeMatch = (ev.eventType || '').toLowerCase().includes(subQ);
+        const sportMatch = (ev.sportType || '').toLowerCase().includes(subQ);
+        const tagsMatch = Array.isArray(ev.tags) && ev.tags.some(t => t.toLowerCase().includes(subQ));
+        
+        // Special case for 'free' query
+        if (subQ === 'free' && (ev.ticketPrice || 0) === 0) return true;
+
+        if (!titleMatch && !descMatch && !catMatch && !typeMatch && !sportMatch && !tagsMatch) {
+          return false;
+        }
+      }
+
+      // 3. Search query filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const titleMatch = (ev.title || '').toLowerCase().includes(q);
+        const descMatch = (ev.description || '').toLowerCase().includes(q);
+        const catMatch = (ev.category || '').toLowerCase().includes(q);
+        const venueMatch = (ev.venue || '').toLowerCase().includes(q);
+        const sportMatch = (ev.sportType || '').toLowerCase().includes(q);
+        const tagsMatch = Array.isArray(ev.tags) && ev.tags.some(t => t.toLowerCase().includes(q));
+        if (!titleMatch && !descMatch && !catMatch && !venueMatch && !sportMatch && !tagsMatch) return false;
+      }
+
+      // 4. Ticket Type filter
+      if (selectedTicketType !== 'all') {
+        if (selectedTicketType === 'free' && (ev.ticketPrice || 0) > 0) return false;
+        if (selectedTicketType === 'paid' && (ev.ticketPrice || 0) === 0) return false;
+      }
+
       return true;
     });
-  }, [attendees, doorSearch, doorFilter]);
+  }, [events, selectedCategory, activeSubcategory, searchQuery, selectedTicketType]);
 
-  // --- Date Tabs State for Schedule Section ---
-  const [activeDateTab, setActiveDateTab] = useState('24_nov');
+  const handleSelectSubcategory = (menu, subItem) => {
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
 
-  const scheduleData = {
-    '24_nov': [
-      {
-        time: '09:00 AM - 10:30 AM',
-        title: 'Grand Keynote: Generative AI on Campus',
-        track: 'Technical',
-        speaker: 'Dr. Sarah Mitchell · Google Cloud',
-        venue: 'Main Auditorium',
-        seats: 'Available'
-      },
-      {
-        time: '11:00 AM - 01:00 PM',
-        title: '48-Hour National Collegiate Hackathon Kickoff',
-        track: 'Hackathon',
-        speaker: 'Campus Hackathon Council',
-        venue: 'Turing Innovation Lab',
-        seats: 'Filling Fast'
-      },
-      {
-        time: '02:30 PM - 05:00 PM',
-        title: 'Inter-College Football Premier Cup Match 1',
-        track: 'Sports',
-        speaker: 'Sports Directorate',
-        venue: 'University Stadium',
-        seats: 'Open'
+    if (menu.id === 'contacts') {
+      const target = document.getElementById(subItem.targetId || 'footer-contact');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
       }
-    ],
-    '25_nov': [
-      {
-        time: '10:00 AM - 12:00 PM',
-        title: 'Cloud DevOps & Kubernetes Hands-On Workshop',
-        track: 'Workshop',
-        speaker: 'Alexandre Roy · RedHat Architect',
-        venue: 'Virtual Classroom 1',
-        seats: 'Available'
-      },
-      {
-        time: '01:30 PM - 04:00 PM',
-        title: 'RoboWars & Hardware Drone Challenge',
-        track: 'Competition',
-        speaker: 'Robotics Society',
-        venue: 'Engineering Quad',
-        seats: 'Filling Fast'
-      },
-      {
-        time: '05:30 PM - 08:30 PM',
-        title: 'Annual Cultural Night: Symphony Under The Stars',
-        track: 'Cultural',
-        speaker: 'Performing Arts Guild',
-        venue: 'Open Air Amphitheatre',
-        seats: 'Almost Full'
-      }
-    ],
-    '26_nov': [
-      {
-        time: '10:00 AM - 01:00 PM',
-        title: 'Hackathon Grand Jury Pitches & Demo Day',
-        track: 'Hackathon',
-        speaker: 'VC & Alumni Jury Board',
-        venue: 'Tech Auditorium',
-        seats: 'Open'
-      },
-      {
-        time: '02:00 PM - 04:30 PM',
-        title: 'Inter-College Basketball Championship Finals',
-        track: 'Sports',
-        speaker: 'Campus Athletics Council',
-        venue: 'Indoor Sports Complex',
-        seats: 'Filling Fast'
-      },
-      {
-        time: '05:00 PM - 07:00 PM',
-        title: 'Felicitation & ₹10,00,000 Award Gala',
-        track: 'Closing Gala',
-        speaker: 'Chancellor & Guest Dignitaries',
-        venue: 'Grand Convocation Hall',
-        seats: 'VIP Reserved'
-      }
-    ]
+      return;
+    }
+
+    if (menu.id === 'all-events') {
+      setSelectedCategory('all');
+      setActiveSubcategory(subItem.query ? subItem : null);
+    } else {
+      setSelectedCategory(menu.category || 'all');
+      setActiveSubcategory(subItem);
+    }
+
+    const el = document.getElementById('upcoming-events');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // --- FAQ State ---
-  const [openFaq, setOpenFaq] = useState(null);
-  const faqs = [
-    {
-      q: 'How does digital ticket booking and QR verification work?',
-      a: 'When you register for an event, CampusConnect atomically reserves your seat and generates an encrypted digital QR pass. At the venue door, staff scan the QR or search your ticket code on the live door app to check you in with 0 duplication.'
-    },
-    {
-      q: 'Can students register individually or as teams for hackathons?',
-      a: 'Both! You can register as a solo developer or create a squad with a unique 6-character team code (e.g., TEAM-NK88) to invite fellow students.'
-    },
-    {
-      q: 'Are sports tournaments and live fixtures updated in real time?',
-      a: 'Yes. Administrators publish match schedules, and scores update live on the student sports hub with round brackets and tournament winners.'
-    },
-    {
-      q: 'How does AI-powered analytics help administrators?',
-      a: 'The platform integrates Python Scikit-Learn machine learning to forecast upcoming event turnout based on category, timing, and historical velocity — completely eliminating guesswork.'
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setActiveSubcategory(null);
+    setSelectedDateFilter('All Dates');
+    setSelectedTicketType('all');
+  };
+
+  const handleTicketsClick = (targetPath = '/student/my-tickets') => {
+    setTicketsDropdownOpen(false);
+    setMobileMenuOpen(false);
+    if (isAuthenticated) {
+      navigate(targetPath);
+    } else {
+      navigate(`/login?redirect=${encodeURIComponent(targetPath)}`);
     }
-  ];
+  };
+
+  const handleNewsletterSubmit = (e) => {
+    e.preventDefault();
+    if (newsletterEmail) {
+      setNewsletterSubscribed(true);
+      setTimeout(() => setNewsletterSubscribed(false), 4000);
+      setNewsletterEmail('');
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#0E0E10] text-[#111111] font-sans selection:bg-[#FFE600] selection:text-black overflow-x-hidden">
-      
-      {/* ========================================================
-          1. TOP BLACK MARQUEE TICKER (from CONFERIO reference)
-         ======================================================== */}
-      <div className="bg-black text-white text-[11px] font-mono font-bold tracking-widest uppercase py-2.5 px-4 overflow-hidden border-b border-black">
-        <div className="flex items-center gap-8 whitespace-nowrap animate-marquee">
-          <span>THE 2026-2027 CAMPUS FESTIVAL</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>COLLEGE HACKATHONS & SQUAD BUILDER</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>INTER-COLLEGE SPORTS CHAMPIONSHIPS</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>VIRTUAL WEBINARS & LIVE SESSIONS</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>INSTANT DIGITAL QR TICKETS & SEATS</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>100+ CAMPUS COMPETITIONS & FESTIVALS</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>ANALYZE WITH AI (COMING SOON)</span>
-          <span className="text-[#FFE600]">★</span>
-          <span>DOOR STAFF SCANNER (COMING SOON)</span>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#070611] text-[#ECE8F5] font-sans selection:bg-[#8B5CF6] selection:text-white overflow-x-hidden">
+      {/* Background radial atmosphere */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] bg-gradient-to-b from-[#7C3AED]/[0.14] via-[#6366F1]/[0.06] to-transparent rounded-full blur-[180px] pointer-events-none" />
+      <div className="fixed top-1/2 -right-32 w-[600px] h-[600px] bg-[#EC4899]/[0.05] rounded-full blur-[200px] pointer-events-none" />
 
       {/* ========================================================
-          2. ACID YELLOW HERO & NAVBAR (Matches CONFERIO screenshot)
+          1. TOP NAVIGATION BAR (Exact match with Dropdowns & My Tickets)
          ======================================================== */}
-      <section className="bg-[#F5DF4D] relative border-b-4 border-black pb-36 pt-4 px-4 sm:px-8 overflow-hidden">
-        {/* Playful Floating Stickers & Retro Doodles */}
-        {/* Blue 4-point star on the left */}
-        <div className="absolute top-28 left-6 sm:left-16 pointer-events-none select-none z-10 hidden sm:block">
-          <svg className="w-16 h-16 text-[#67C7FA] drop-shadow-[2px_2px_0px_#000]" viewBox="0 0 100 100" fill="currentColor">
-            <path d="M50 0 L58 38 L96 46 L58 54 L50 92 L42 54 L4 46 L42 38 Z" stroke="#000" strokeWidth="4" />
-          </svg>
-        </div>
-
-        {/* Tilted location/date ribbon sticker */}
-        <div className="absolute top-44 left-10 sm:left-24 -rotate-12 z-20 hidden md:block">
-          <div className="bg-[#E9D5FF] text-black border-2 border-black font-mono font-black text-xs px-3.5 py-1.5 shadow-[3px_3px_0px_#000] flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-black" />
-            <span>CAMPUS ARENA · 2026-2027</span>
-          </div>
-        </div>
-
-        {/* Pink/Lavender Circular Spinning Badge on the right */}
-        <div className="absolute top-28 right-8 sm:right-20 pointer-events-none select-none z-10 hidden sm:block">
-          <div className="w-24 h-24 rounded-full bg-[#E9D5FF] border-2 border-black flex items-center justify-center p-2 shadow-[4px_4px_0px_#000] text-center rotate-6">
-            <span className="font-mono text-[9px] font-black tracking-tight text-black leading-tight uppercase">
-              ★ CAMPUSCONNECT ★<br />2026-2027 EDITION<br />CREATIVITY
-            </span>
-          </div>
-        </div>
-
-        {/* Hand-drawn star outline doodle */}
-        <div className="absolute bottom-40 right-14 sm:right-32 pointer-events-none select-none z-10 hidden lg:block">
-          <svg className="w-20 h-20 text-black rotate-12" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M50 5 L63 35 L95 38 L70 60 L78 92 L50 75 L22 92 L30 60 L5 38 L37 35 Z" />
-          </svg>
-        </div>
-
-        {/* --- Top Navigation Bar --- */}
-        <nav className="max-w-7xl mx-auto flex items-center justify-between py-4 border-b-2 border-black mb-12 sm:mb-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <span className="font-display font-black text-2xl sm:text-3xl text-black tracking-tighter uppercase drop-shadow-[1px_1px_0px_#FFF]">
-              CAMPUSCONNECT<span className="text-[#387ED1]">.CC</span>
-            </span>
+      <header className="max-w-7xl mx-auto px-4 sm:px-6 py-5 relative z-40">
+        <div className="flex items-center justify-between gap-4">
+          {/* Brand Logo with User's Official CampusConnect Torus Logo */}
+          <Link to="/" onClick={handleResetFilters} className="flex items-center gap-2.5 group shrink-0">
+            <img
+              src="/campus-icon-transparent.png"
+              alt="CampusConnect Logo"
+              className="w-10 h-10 object-contain drop-shadow-[0_0_15px_rgba(6,182,212,0.45)] group-hover:scale-105 transition-transform"
+            />
+            <div className="flex flex-col">
+              <span className="font-display font-extrabold text-xl sm:text-2xl text-white tracking-tight leading-none uppercase">
+                CAMPUS<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#A855F7] via-[#38BDF8] to-[#06B6D4]">CONNECT</span>
+              </span>
+              <span className="text-[10px] font-mono text-cyan-400 tracking-widest uppercase font-semibold">
+                College Events & Ticketing
+              </span>
+            </div>
           </Link>
 
-          {/* Center Links (CONFERIO style) */}
-          <div className="hidden lg:flex items-center gap-7 text-xs font-mono font-extrabold text-black uppercase tracking-wider">
-            <a href="#events" className="hover:underline flex items-center gap-1">
-              Events +
-            </a>
-            <a href="#schedule" className="hover:underline flex items-center gap-1">
-              Schedule +
-            </a>
-            <a href="#tickets" className="hover:underline flex items-center gap-1">
-              Tickets +
-            </a>
-            <a href="#coming-soon" className="hover:underline flex items-center gap-1 text-slate-800">
-              Coming Soon ★
-            </a>
-            <a href="#about" className="hover:underline">
-              About
-            </a>
-          </div>
+          {/* Desktop Navigation Menu (6 primary sections + My Tickets) */}
+          <nav className="hidden xl:flex items-center bg-[#121024]/90 backdrop-blur-md border border-purple-500/20 rounded-full px-2 py-1 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+            {/* 1. Home */}
+            <button
+              onClick={() => {
+                handleResetFilters();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                selectedCategory === 'all' && !activeSubcategory
+                  ? 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white shadow-[0_0_15px_rgba(124,58,237,0.6)] font-bold'
+                  : 'text-[#9E98AE] hover:text-white hover:bg-white/5'
+              }`}
+            >
+              Home
+            </button>
+
+            {/* Dropdown Menus: All Events, Hackathons, Events, Sports, Contacts */}
+            {MENU_ITEMS.slice(1).map((menu) => {
+              const isOpen = openDropdown === menu.id;
+              const isCategoryActive = selectedCategory === menu.category;
+
+              return (
+                <div
+                  key={menu.id}
+                  className="relative dropdown-container"
+                  onMouseEnter={() => handleDropdownEnter(menu.id)}
+                  onMouseLeave={handleDropdownLeave}
+                >
+                  <button
+                    onClick={() => {
+                      if (openDropdown === menu.id) setOpenDropdown(null);
+                      else handleDropdownEnter(menu.id);
+                    }}
+                    className={`dropdown-trigger flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      isCategoryActive
+                        ? 'bg-[#1E183F] text-white border border-purple-500/40 font-bold shadow-sm'
+                        : 'text-[#9E98AE] hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span>{menu.label}</span>
+                    <ChevronDown className={`w-3 h-3 text-purple-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {/* Dropdown Menu Panel */}
+                  <AnimatePresence>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ duration: 0.16 }}
+                        className="absolute left-0 top-full mt-2 w-64 bg-[#0E0C22]/95 backdrop-blur-xl border border-purple-500/30 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2 z-50 divide-y divide-purple-500/10"
+                      >
+                        <div className="py-1">
+                          {menu.items.map((subItem) => {
+                            const SubIcon = subItem.icon || Sparkles;
+                            const isCurrent = activeSubcategory?.id === subItem.id;
+                            return (
+                              <button
+                                key={subItem.id}
+                                onClick={() => handleSelectSubcategory(menu, subItem)}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center gap-2.5 transition-all cursor-pointer ${
+                                  isCurrent
+                                    ? 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white font-bold shadow-md'
+                                    : 'text-[#C7C3D6] hover:bg-purple-600/20 hover:text-white'
+                                }`}
+                              >
+                                <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                                  isCurrent ? 'bg-white/20' : 'bg-[#1C1838] text-purple-400'
+                                }`}>
+                                  <SubIcon className="w-3.5 h-3.5" />
+                                </div>
+                                <span className="truncate">{subItem.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+
+            {/* Standalone User Feature: My Tickets */}
+            <div
+              className="relative dropdown-container ml-1"
+              onMouseEnter={() => {
+                if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+                setTicketsDropdownOpen(true);
+                setOpenDropdown(null);
+              }}
+              onMouseLeave={() => {
+                dropdownTimeoutRef.current = setTimeout(() => {
+                  setTicketsDropdownOpen(false);
+                }, 200);
+              }}
+            >
+              <button
+                onClick={() => handleTicketsClick('/student/my-tickets')}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-[#8B5CF6]/30 via-[#A855F7]/30 to-[#EC4899]/30 border border-purple-400/40 hover:border-purple-400 hover:shadow-[0_0_15px_rgba(168,85,247,0.4)] transition-all cursor-pointer"
+              >
+                <Ticket className="w-3.5 h-3.5 text-[#F43F5E]" />
+                <span>My Tickets</span>
+                <ChevronDown className={`w-3 h-3 text-purple-400 transition-transform duration-200 ${ticketsDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* My Tickets Dropdown */}
+              <AnimatePresence>
+                {ticketsDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 top-full mt-2 w-56 bg-[#0E0C22]/95 backdrop-blur-xl border border-purple-500/30 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2 z-50"
+                  >
+                    <div className="px-3 py-1.5 border-b border-purple-500/15 mb-1">
+                      <span className="text-[10px] font-mono text-purple-400 uppercase tracking-widest font-bold">
+                        User Bookings
+                      </span>
+                    </div>
+                    {MY_TICKETS_MENU.map((item, idx) => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => handleTicketsClick(item.path)}
+                          className="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center gap-2.5 text-[#C7C3D6] hover:bg-purple-600/20 hover:text-white transition-all cursor-pointer"
+                        >
+                          <div className="w-6 h-6 rounded-lg bg-[#1C1838] flex items-center justify-center text-purple-400 shrink-0">
+                            <ItemIcon className="w-3.5 h-3.5" />
+                          </div>
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </nav>
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-3">
-            <Link
-              to="/login"
-              className="px-4 py-2 text-xs font-mono font-bold text-black hover:bg-black hover:text-white rounded-lg transition-all border-2 border-transparent hover:border-black"
-            >
-              SIGN IN
-            </Link>
-            <Link
-              to="/register"
-              className="px-5 py-2.5 bg-black text-white text-xs font-mono font-black uppercase tracking-wider rounded-lg border-2 border-black shadow-[3px_3px_0px_#FFF] hover:shadow-[1px_1px_0px_#FFF] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center gap-2"
-            >
-              <span>BUY TICKET</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </nav>
-
-        {/* --- Hero Content Area --- */}
-        <div className="max-w-5xl mx-auto text-center relative z-20">
-          {/* Cyan Pill Tag */}
-          <div className="inline-block mb-4">
-            <div className="bg-[#BAE6FD] text-black border-2 border-black font-mono font-black text-[11px] uppercase tracking-widest px-4 py-1.5 shadow-[3px_3px_0px_#000] rounded-sm">
-              COLLEGIATE EVENT 2026
-            </div>
-          </div>
-
-          {/* Giant Title (Matches CONFERIO: INNOVATORS CONNECT EVENT LIVE) */}
-          <h1 className="font-display font-black text-5xl sm:text-7xl md:text-8xl lg:text-[100px] text-black tracking-tighter leading-[0.92] uppercase mb-8">
-            INNOVATORS<br />
-            CONNECT EVENT<br />
-            LIVE
-          </h1>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-4 mb-12">
-            <Link
-              to="/register"
-              className="px-8 py-3.5 bg-[#BAE6FD] text-black font-mono font-black text-sm uppercase tracking-wider border-2 border-black rounded-lg shadow-[4px_4px_0px_#000] hover:shadow-[1px_1px_0px_#000] hover:translate-x-[3px] hover:translate-y-[3px] transition-all flex items-center gap-2.5"
-            >
-              <span>BOOK YOUR SEAT</span>
-              <ArrowRight className="w-4 h-4 stroke-[3]" />
-            </Link>
-            <a
-              href="#schedule"
-              className="px-6 py-3.5 bg-white text-black font-mono font-bold text-sm uppercase tracking-wider border-2 border-black rounded-lg shadow-[4px_4px_0px_#000] hover:bg-slate-100 transition-all"
-            >
-              EXPLORE SCHEDULE
-            </a>
-          </div>
-
-          {/* --- Live Countdown Timer (Matches: 140 DAYS  00 HRS  29 MINS  57 SECS) --- */}
-          <div className="max-w-xl mx-auto pt-2">
-            <div className="grid grid-cols-4 gap-2 sm:gap-6 text-center">
-              <div>
-                <div className="font-display font-black text-4xl sm:text-6xl text-black tracking-tight leading-none">
-                  {timeLeft.days}
-                </div>
-                <div className="font-mono text-[10px] sm:text-xs font-bold text-black/70 tracking-widest uppercase mt-2">
-                  DAYS
-                </div>
-              </div>
-              <div>
-                <div className="font-display font-black text-4xl sm:text-6xl text-black tracking-tight leading-none">
-                  {timeLeft.hours}
-                </div>
-                <div className="font-mono text-[10px] sm:text-xs font-bold text-black/70 tracking-widest uppercase mt-2">
-                  HRS
-                </div>
-              </div>
-              <div>
-                <div className="font-display font-black text-4xl sm:text-6xl text-black tracking-tight leading-none">
-                  {timeLeft.mins}
-                </div>
-                <div className="font-mono text-[10px] sm:text-xs font-bold text-black/70 tracking-widest uppercase mt-2">
-                  MINS
-                </div>
-              </div>
-              <div>
-                <div className="font-display font-black text-4xl sm:text-6xl text-black tracking-tight leading-none">
-                  {timeLeft.secs}
-                </div>
-                <div className="font-mono text-[10px] sm:text-xs font-bold text-black/70 tracking-widest uppercase mt-2">
-                  SECS
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* --- Overlapping Polaroid / Photo Strip (Hanging into the black section) --- */}
-        <div className="max-w-6xl mx-auto mt-16 sm:mt-20 relative z-30 -mb-56">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-2">
-            {/* Photo 1: Cheering Audience */}
-            <div className="transform -rotate-2 hover:rotate-0 transition-transform duration-300">
-              <div className="bg-white p-2.5 pb-4 border-2 border-black shadow-[6px_6px_0px_#000] rounded-sm">
-                <div className="aspect-[4/5] overflow-hidden bg-slate-200 border border-black">
-                  <img
-                    src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80"
-                    alt="Audience clapping"
-                    className="w-full h-full object-cover grayscale contrast-125 hover:grayscale-0 transition-all duration-300"
-                  />
-                </div>
-                <div className="font-mono text-[10px] font-bold text-black mt-2 text-center uppercase tracking-wider">
-                  ★ Keynote Grand Hall
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 2: Student Speaker */}
-            <div className="transform rotate-3 hover:rotate-0 transition-transform duration-300 translate-y-4">
-              <div className="bg-white p-2.5 pb-4 border-2 border-black shadow-[6px_6px_0px_#000] rounded-sm">
-                <div className="aspect-[4/5] overflow-hidden bg-slate-200 border border-black">
-                  <img
-                    src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80"
-                    alt="Student presenting"
-                    className="w-full h-full object-cover contrast-125"
-                  />
-                </div>
-                <div className="font-mono text-[10px] font-bold text-black mt-2 text-center uppercase tracking-wider">
-                  ★ Stage Pitch 2026
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 3: Hackathon Team */}
-            <div className="transform -rotate-1 hover:rotate-0 transition-transform duration-300">
-              <div className="bg-white p-2.5 pb-4 border-2 border-black shadow-[6px_6px_0px_#000] rounded-sm">
-                <div className="aspect-[4/5] overflow-hidden bg-slate-200 border border-black">
-                  <img
-                    src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80"
-                    alt="Hackathon team coding"
-                    className="w-full h-full object-cover contrast-125"
-                  />
-                </div>
-                <div className="font-mono text-[10px] font-bold text-black mt-2 text-center uppercase tracking-wider">
-                  ★ 48hr HackNova Squad
-                </div>
-              </div>
-            </div>
-
-            {/* Photo 4: Keynote Presentation */}
-            <div className="transform rotate-2 hover:rotate-0 transition-transform duration-300 translate-y-3">
-              <div className="bg-white p-2.5 pb-4 border-2 border-black shadow-[6px_6px_0px_#000] rounded-sm">
-                <div className="aspect-[4/5] overflow-hidden bg-slate-200 border border-black">
-                  <img
-                    src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=800&q=80"
-                    alt="Keynote presentation"
-                    className="w-full h-full object-cover contrast-125"
-                  />
-                </div>
-                <div className="font-mono text-[10px] font-bold text-black mt-2 text-center uppercase tracking-wider">
-                  ★ Tech Founder Talk
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          3. PITCH BLACK MIDDLE SECTION (from CONFERIO reference)
-         ======================================================== */}
-      <section id="about" className="bg-[#111111] text-white pt-64 pb-28 px-4 sm:px-8 border-b-4 border-black relative z-10">
-        <div className="max-w-6xl mx-auto">
-          {/* Slanted Tape Stickers */}
-          <div className="flex items-center gap-3 mb-6">
-            <div className="bg-[#F5DF4D] text-black font-mono font-black text-xs px-3.5 py-1 -rotate-3 border border-black shadow-[2px_2px_0px_#FFF]">
-              ABOUT US
-            </div>
-            <div className="bg-[#E9D5FF] text-black font-mono font-black text-xs px-3.5 py-1 rotate-2 border border-black shadow-[2px_2px_0px_#FFF]">
-              LIVE EVENT
-            </div>
-          </div>
-
-          {/* Big Bold Headline */}
-          <h2 className="font-display font-black text-3xl sm:text-5xl md:text-6xl text-white tracking-tight uppercase leading-[1.08] max-w-4xl mb-14">
-            WE BELIEVE THAT EVERY CAMPUS EVENT SHOULD BE MORE THAN JUST AN OCCASION.
-          </h2>
-
-          {/* 4-Column Atmospheric Photo Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="aspect-[4/3] rounded-none border-2 border-[#333] overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=800&q=80"
-                alt="Audience cheering"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div className="aspect-[4/3] rounded-none border-2 border-[#333] overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80"
-                alt="Students collaborating"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div className="aspect-[4/3] rounded-none border-2 border-[#333] overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80"
-                alt="Speaker with microphone"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div className="aspect-[4/3] rounded-none border-2 border-[#333] overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=800&q=80"
-                alt="Student networking"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          4. BIG IMPACT NUMBERS COUNTER GRID (from right scroll)
-         ======================================================== */}
-      <section className="bg-white text-black py-16 px-4 sm:px-8 border-b-4 border-black">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 text-center divide-y-2 md:divide-y-0 md:divide-x-2 divide-black">
-            <div className="pt-4 md:pt-0">
-              <div className="font-display font-black text-4xl sm:text-5xl text-black">20+</div>
-              <div className="font-mono text-xs font-bold uppercase text-slate-600 mt-1">Categories</div>
-            </div>
-            <div className="pt-4 md:pt-0">
-              <div className="font-display font-black text-4xl sm:text-5xl text-black">100+</div>
-              <div className="font-mono text-xs font-bold uppercase text-slate-600 mt-1">Events Hosted</div>
-            </div>
-            <div className="pt-4 md:pt-0">
-              <div className="font-display font-black text-4xl sm:text-5xl text-black">5K+</div>
-              <div className="font-mono text-xs font-bold uppercase text-slate-600 mt-1">Active Students</div>
-            </div>
-            <div className="pt-4 md:pt-0">
-              <div className="font-display font-black text-4xl sm:text-5xl text-black">30+</div>
-              <div className="font-mono text-xs font-bold uppercase text-slate-600 mt-1">Collegiate Sponsors</div>
-            </div>
-            <div className="pt-4 md:pt-0">
-              <div className="font-display font-black text-4xl sm:text-5xl text-black">₹10L+</div>
-              <div className="font-mono text-xs font-bold uppercase text-slate-600 mt-1">Grants & Prizes</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          5. SCHEDULE & DATE TABS SECTION (from CONFERIO reference)
-         ======================================================== */}
-      <section id="schedule" className="bg-[#FAF8F5] text-black py-24 px-4 sm:px-8 border-b-4 border-black">
-        <div className="max-w-6xl mx-auto">
-          {/* Section Header */}
-          <div className="mb-12">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="bg-[#F5DF4D] text-black font-mono font-black text-[11px] px-3 py-1 border border-black shadow-[2px_2px_0px_#000]">
-                ANNUAL EVENT
-              </div>
-              <div className="bg-[#E9D5FF] text-black font-mono font-black text-[11px] px-3 py-1 border border-black shadow-[2px_2px_0px_#000]">
-                DAY-BY-DAY AGENDA
-              </div>
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-5xl text-black tracking-tight uppercase max-w-2xl">
-              JOIN US FOR EVENTS THAT INSPIRE, CONNECT AND CELEBRATE.
-            </h2>
-          </div>
-
-          {/* Date Filter Tabs (Matches: 22 JAN 2026, 23 JAN 2026, 24 JAN 2026) */}
-          <div className="flex flex-wrap items-center gap-3 mb-8">
-            {[
-              { id: '24_nov', label: '24 NOV 2026 · DAY 01' },
-              { id: '25_nov', label: '25 NOV 2026 · DAY 02' },
-              { id: '26_nov', label: '26 NOV 2026 · DAY 03' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveDateTab(tab.id)}
-                className={`px-5 py-2.5 font-mono text-xs font-black uppercase rounded-lg border-2 border-black transition-all cursor-pointer ${
-                  activeDateTab === tab.id
-                    ? 'bg-black text-white shadow-[4px_4px_0px_#F5DF4D]'
-                    : 'bg-white text-black hover:bg-slate-100 shadow-[3px_3px_0px_#000]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Schedule List Cards */}
-          <div className="space-y-4">
-            {scheduleData[activeDateTab].map((item, idx) => (
-              <div
-                key={idx}
-                className="p-6 bg-white border-2 border-black shadow-[5px_5px_0px_#000] rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-4 hover:translate-x-1 transition-transform"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
-                  <div className="font-mono text-xs font-black text-[#387ED1] bg-[#387ED1]/10 px-3 py-1.5 rounded border border-[#387ED1]/30 self-start">
-                    {item.time}
-                  </div>
-                  <div>
-                    <div className="inline-block px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-slate-100 border border-slate-300 text-slate-800 mb-1">
-                      {item.track}
-                    </div>
-                    <h3 className="font-display font-black text-lg sm:text-xl text-black">
-                      {item.title}
-                    </h3>
-                    <p className="font-mono text-xs text-slate-600 mt-0.5">
-                      {item.speaker} · <span className="font-bold text-black">{item.venue}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded border border-emerald-300">
-                    {item.seats}
-                  </span>
-                  <Link
-                    to="/register"
-                    className="px-4 py-2 bg-black text-white font-mono text-xs font-bold uppercase rounded border border-black hover:bg-[#387ED1] transition-colors flex items-center gap-1.5"
-                  >
-                    <span>Reserve</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          6. TICKET PRICING TIERS (from CONFERIO right scroll)
-         ======================================================== */}
-      <section id="tickets" className="bg-[#111111] text-white py-24 px-4 sm:px-8 border-b-4 border-black">
-        <div className="max-w-6xl mx-auto">
-          {/* Section Header */}
-          <div className="text-center mb-16">
-            <div className="inline-block bg-[#F5DF4D] text-black font-mono font-black text-xs px-4 py-1 border border-black shadow-[3px_3px_0px_#FFF] mb-3">
-              TICKETS & ADMISSION
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-5xl text-white tracking-tight uppercase">
-              CHOOSE YOUR ADMISSION PASS
-            </h2>
-            <p className="font-mono text-xs sm:text-sm text-slate-400 max-w-lg mx-auto mt-2">
-              Every pass includes atomic seat allocation, a unique digital QR pass, and access to all published competition tracks.
-            </p>
-          </div>
-
-          {/* 3 Neo-Brutalist Ticket Cards with Colorful Headers */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Card 1: Student Free Pass */}
-            <div className="bg-white text-black border-4 border-black shadow-[8px_8px_0px_#F5DF4D] rounded-none flex flex-col justify-between overflow-hidden">
-              <div>
-                <div className="bg-[#E9D5FF] p-6 border-b-4 border-black">
-                  <div className="font-mono text-xs font-black uppercase tracking-wider text-black">
-                    STUDENT DELEGATE
-                  </div>
-                  <div className="font-display font-black text-4xl text-black mt-2">
-                    FREE <span className="text-xs font-mono font-normal text-slate-700">/ 0 INR</span>
-                  </div>
-                  <p className="font-mono text-xs text-black/80 mt-1">
-                    Standard admission for all enrolled campus students.
-                  </p>
-                </div>
-                <div className="p-6 space-y-3 font-mono text-xs text-slate-800">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Access to technical & cultural keynotes</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Digital QR code mobile gate pass</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Live sports tournament spectator access</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Digital certificate of participation</span>
-                  </div>
-                </div>
-              </div>
-              <div className="p-6 pt-0">
+            {isAuthenticated && user ? (
+              <>
                 <Link
-                  to="/register"
-                  className="w-full py-3 bg-black hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider text-center block border-2 border-black transition-colors"
+                  to={user.role === 'admin' ? '/admin/dashboard' : '/student/dashboard'}
+                  className="px-4 py-2 rounded-xl bg-[#1C1838] border border-purple-500/30 text-white text-xs sm:text-sm font-semibold hover:border-purple-500 transition-all shadow-sm flex items-center gap-2"
                 >
-                  GET STUDENT PASS →
+                  <span>Dashboard</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C084FC]" />
                 </Link>
-              </div>
-            </div>
-
-            {/* Card 2: Hackathon Squad Pass (Most Popular) */}
-            <div className="bg-white text-black border-4 border-black shadow-[8px_8px_0px_#000] rounded-none flex flex-col justify-between overflow-hidden transform md:-translate-y-4">
-              <div>
-                <div className="bg-black text-white p-6 border-b-4 border-black relative">
-                  <div className="absolute top-3 right-3 bg-[#F5DF4D] text-black font-mono font-black text-[10px] px-2 py-0.5 border border-black uppercase">
-                    POPULAR
-                  </div>
-                  <div className="font-mono text-xs font-black uppercase tracking-wider text-[#F5DF4D]">
-                    HACKATHON SQUAD
-                  </div>
-                  <div className="font-display font-black text-4xl text-white mt-2">
-                    PASS <span className="text-xs font-mono font-normal text-slate-400">/ 4-Member Squad</span>
-                  </div>
-                  <p className="font-mono text-xs text-slate-300 mt-1">
-                    Full 48hr hackathon squad entry with lab access.
-                  </p>
-                </div>
-                <div className="p-6 space-y-3 font-mono text-xs text-slate-800">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Full 48-Hour Hackathon lab station</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Unique 6-char team code (e.g. TEAM-NK88)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>High-speed Gigabit lab network & cloud credits</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Eligible for ₹5,00,000 jury cash prizes</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Mentor sessions & code reviews</span>
-                  </div>
-                </div>
-              </div>
-              <div className="p-6 pt-0">
-                <Link
-                  to="/register"
-                  className="w-full py-3 bg-[#F5DF4D] hover:bg-[#FFE600] text-black font-mono font-black text-xs uppercase tracking-wider text-center block border-2 border-black shadow-[3px_3px_0px_#000] transition-colors"
-                >
-                  REGISTER SQUAD →
-                </Link>
-              </div>
-            </div>
-
-            {/* Card 3: VIP All-Access Pass */}
-            <div className="bg-white text-black border-4 border-black shadow-[8px_8px_0px_#67C7FA] rounded-none flex flex-col justify-between overflow-hidden">
-              <div>
-                <div className="bg-[#BAE6FD] p-6 border-b-4 border-black">
-                  <div className="font-mono text-xs font-black uppercase tracking-wider text-black">
-                    VIP ALL-ACCESS
-                  </div>
-                  <div className="font-display font-black text-4xl text-black mt-2">
-                    ALL-PASS <span className="text-xs font-mono font-normal text-slate-700">/ Priority</span>
-                  </div>
-                  <p className="font-mono text-xs text-black/80 mt-1">
-                    Front row reserved seating and priority door lane.
-                  </p>
-                </div>
-                <div className="p-6 space-y-3 font-mono text-xs text-slate-800">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Front-row reserved seating in keynotes</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Express priority door check-in lane</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>Exclusive networking dinner with speakers</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
-                    <span>CampusConnect 2026 official delegate swag</span>
-                  </div>
-                </div>
-              </div>
-              <div className="p-6 pt-0">
-                <Link
-                  to="/register"
-                  className="w-full py-3 bg-black hover:bg-slate-800 text-white font-mono font-bold text-xs uppercase tracking-wider text-center block border-2 border-black transition-colors"
-                >
-                  GET VIP PASS →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          7. UPCOMING FACILITIES · COMING SOON SECTION
-         ======================================================== */}
-      <section id="coming-soon" className="bg-[#FAF8F5] text-black py-24 px-4 sm:px-8 border-b-4 border-black">
-        <div className="max-w-6xl mx-auto">
-          {/* Section Header */}
-          <div className="text-center mb-16">
-            <div className="inline-block bg-[#E9D5FF] text-black font-mono font-black text-xs px-4 py-1.5 border-2 border-black shadow-[3px_3px_0px_#000] mb-3 uppercase">
-              ★ ROADMAP & UPCOMING INNOVATIONS
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-5xl text-black tracking-tight uppercase">
-              NEXT-GEN FACILITIES · COMING SOON
-            </h2>
-            <p className="font-mono text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mt-2">
-              We are actively developing powerful new modules to make campus event logistics effortless.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Facility 1: Door Staff Mobile Scanner App (Coming Soon) */}
-            <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#F5DF4D] p-8 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-[#F5DF4D] border-2 border-black flex items-center justify-center text-black font-black">
-                    <QrCode className="w-6 h-6" />
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-black text-[#F5DF4D] font-mono text-[10px] font-black uppercase tracking-wider">
-                    COMING SOON · v2.0
-                  </span>
-                </div>
-
-                <h3 className="font-display font-black text-2xl text-black uppercase tracking-tight mb-2">
-                  Door Staff Mobile Scanner
-                </h3>
-                <p className="font-mono text-xs sm:text-sm text-slate-700 leading-relaxed mb-6">
-                  A standalone handheld Android & iOS volunteer gate app. Send volunteers a quick link with zero login required to verify student tickets and camera-scan QR passes at the entrance.
-                </p>
-
-                <div className="space-y-2.5 font-mono text-xs text-slate-800 border-t-2 border-black/10 pt-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>Instant camera barcode and QR recognition</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>Live check-in counters synced across all doors</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>One-tap check-out / undo for temporary exits</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 p-3 bg-slate-100 border border-black/20 text-center font-mono text-xs text-slate-600 font-bold">
-                ⚡ All digital tickets with unique QR passes are live in Student Wallet
-              </div>
-            </div>
-
-            {/* Facility 2: AI-Powered Predictive Analytics (Coming Soon) */}
-            <div className="bg-white border-4 border-black shadow-[8px_8px_0px_#BAE6FD] p-8 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-[#BAE6FD] border-2 border-black flex items-center justify-center text-black font-black">
-                    <Sparkles className="w-6 h-6" />
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-black text-[#BAE6FD] font-mono text-[10px] font-black uppercase tracking-wider">
-                    COMING SOON · v2.0
-                  </span>
-                </div>
-
-                <h3 className="font-display font-black text-2xl text-black uppercase tracking-tight mb-2">
-                  Analyze With AI & Forecasting
-                </h3>
-                <p className="font-mono text-xs sm:text-sm text-slate-700 leading-relaxed mb-6">
-                  Machine learning models powered by Scikit-Learn to accurately predict registration velocity, category turnout patterns, and venue capacity demand before events start.
-                </p>
-
-                <div className="space-y-2.5 font-mono text-xs text-slate-800 border-t-2 border-black/10 pt-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>Registration prediction using RandomForest regression</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>Automated capacity bottleneck detection</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-black" />
-                    <span>Executive AI insights synthesized from real trends</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 p-3 bg-slate-100 border border-black/20 text-center font-mono text-xs text-slate-600 font-bold">
-                ⚡ Scikit-learn analytical pipeline currently undergoing calibration
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================
-          8. FREQUENTLY ASKED QUESTIONS
-         ======================================================== */}
-      <section className="bg-white text-black py-20 px-4 sm:px-8 border-b-4 border-black">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="bg-[#F5DF4D] text-black font-mono font-black text-xs px-3.5 py-1 border border-black shadow-[2px_2px_0px_#000] inline-block mb-3">
-              KNOWLEDGE BASE
-            </div>
-            <h2 className="font-display font-black text-3xl sm:text-4xl text-black tracking-tight uppercase">
-              FREQUENTLY ASKED QUESTIONS
-            </h2>
-          </div>
-
-          <div className="space-y-4">
-            {faqs.map((faq, idx) => (
-              <div
-                key={idx}
-                className="border-2 border-black bg-[#FAF8F5] shadow-[4px_4px_0px_#000] rounded-none overflow-hidden"
-              >
                 <button
-                  onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                  className="w-full p-4 sm:p-5 text-left font-display font-black text-sm sm:text-base text-black flex items-center justify-between gap-4 cursor-pointer"
+                  onClick={logout}
+                  className="px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  title="Log out"
                 >
-                  <span>{faq.q}</span>
-                  {openFaq === idx ? (
-                    <ChevronUp className="w-5 h-5 flex-shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 flex-shrink-0" />
-                  )}
+                  <LogOut className="w-4 h-4" />
                 </button>
-                {openFaq === idx && (
-                  <div className="p-4 sm:p-5 pt-0 font-mono text-xs sm:text-sm text-slate-700 leading-relaxed border-t border-black/10">
-                    {faq.a}
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#6366F1] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] text-white text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(6,182,212,0.35)] hover:shadow-[0_0_25px_rgba(124,58,237,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer shrink-0"
+              >
+                <User className="w-4 h-4" />
+                <span>Login</span>
+              </Link>
+            )}
+
+            {/* Mobile Hamburger Toggle Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="xl:hidden p-2 rounded-xl bg-[#121024] border border-purple-500/30 text-slate-300 hover:text-white"
+              aria-label="Toggle Navigation"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation Drawer */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="xl:hidden mt-4 bg-[#0E0C22]/95 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-4 shadow-2xl overflow-hidden"
+            >
+              <div className="space-y-2">
+                <button
+                  onClick={() => {
+                    handleResetFilters();
+                    setMobileMenuOpen(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="w-full text-left px-3 py-2 rounded-xl text-sm font-semibold text-white hover:bg-white/5"
+                >
+                  Home
+                </button>
+
+                {MENU_ITEMS.slice(1).map((menu) => (
+                  <div key={menu.id} className="border-t border-purple-500/10 pt-2">
+                    <button
+                      onClick={() => setMobileExpanded(prev => ({ ...prev, [menu.id]: !prev[menu.id] }))}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-[#D8B4FE] hover:bg-white/5"
+                    >
+                      <span>{menu.label}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform ${mobileExpanded[menu.id] ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {mobileExpanded[menu.id] && (
+                      <div className="pl-4 pr-2 py-1 space-y-1">
+                        {menu.items.map((subItem) => (
+                          <button
+                            key={subItem.id}
+                            onClick={() => handleSelectSubcategory(menu, subItem)}
+                            className="w-full text-left px-3 py-1.5 rounded-lg text-xs text-[#C7C3D6] hover:text-white hover:bg-purple-600/20 flex items-center gap-2"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                            <span>{subItem.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
+                ))}
+
+                {/* My Tickets in Mobile Menu */}
+                <div className="border-t border-purple-500/15 pt-2">
+                  <button
+                    onClick={() => handleTicketsClick('/student/my-tickets')}
+                    className="w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-purple-600/30 to-pink-600/30 border border-purple-500/40 flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Ticket className="w-4 h-4 text-pink-400" />
+                      <span>My Tickets</span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-purple-300" />
+                  </button>
+                </div>
               </div>
-            ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* ========================================================
+          2. HERO CARD SECTION (Strictly CampusConnect)
+         ======================================================== */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-12 relative z-20">
+        <div className="relative rounded-[32px] overflow-hidden border border-purple-500/20 shadow-[0_30px_90px_rgba(0,0,0,0.85)] group">
+          {/* Background Atmospheric Concert Crowd Image */}
+          <div
+            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+            style={{
+              backgroundImage: `url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80')`
+            }}
+          />
+          {/* Deep Dark Purple Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A16] via-[#0B0A16]/80 to-[#0B0A16]/40" />
+          <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#0B0A16]/40 to-[#0B0A16]" />
+
+          {/* Hero Content */}
+          <div className="relative z-10 px-6 sm:px-12 pt-20 sm:pt-28 pb-14 sm:pb-16 max-w-4xl">
+            {/* Pill Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-[11px] font-mono uppercase tracking-widest text-[#D8B4FE] mb-6 backdrop-blur-md">
+              <Flame className="w-3.5 h-3.5 text-[#F43F5E] fill-[#F43F5E]" />
+              <span>FEATURED CAMPUSCONNECT EVENT</span>
+            </div>
+
+            {/* Giant Title */}
+            <h1 className="font-display font-black text-4xl sm:text-6xl md:text-7xl text-white tracking-tight leading-[1.08] mb-5 drop-shadow-lg">
+              Discover Unforgettable Live Experiences
+            </h1>
+
+            {/* Subtitle */}
+            <p className="text-sm sm:text-base md:text-lg text-[#C7C3D6] max-w-2xl leading-relaxed mb-10 font-normal">
+              Explore top concerts, cultural festivals, tech summits, and sports events. Reserve your spot seamlessly with instant OTP verification....
+            </p>
+
+            {/* --- Floating Search Bar (Location Selector Removed) --- */}
+            <div className="bg-[#0E0C1F]/90 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-2.5 sm:p-3 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col md:flex-row items-center gap-2 max-w-3xl">
+              {/* Field 1: Title or Category Search */}
+              <div className="relative flex-1 w-full">
+                <Search className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by title, hackathon, or category..."
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#17142E]/80 border border-purple-500/20 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-purple-400 transition-colors"
+                />
+              </div>
+
+              {/* Field 2: Date Selector */}
+              <div className="relative w-full md:w-52">
+                <Calendar className="w-4 h-4 text-purple-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  value={selectedDateFilter}
+                  onChange={(e) => setSelectedDateFilter(e.target.value)}
+                  className="w-full pl-9 pr-7 py-2.5 bg-[#17142E]/80 border border-purple-500/20 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-purple-400 appearance-none cursor-pointer"
+                >
+                  {DATES.map((d) => (
+                    <option key={d} value={d} className="bg-[#17142E] text-white">
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+
+              {/* Reset Button */}
+              <button
+                onClick={handleResetFilters}
+                className="w-full md:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-purple-500/20 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                title="Reset all filters"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ========================================================
-          9. FAST PORTAL LAUNCH ACCELERATOR
+          3. EXPLORE UPCOMING EVENTS ✨ SECTION
          ======================================================== */}
-      <section className="bg-[#F5DF4D] text-black py-16 px-4 sm:px-8 border-b-4 border-black text-center">
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-white text-black font-mono font-black text-xs px-3.5 py-1 border border-black shadow-[2px_2px_0px_#000] inline-block mb-4">
-            GET STARTED NOW
+      <section id="upcoming-events" className="max-w-7xl mx-auto px-4 sm:px-6 py-12 relative z-20">
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight flex items-center gap-2">
+              <span>Explore Upcoming Events</span>
+              <Sparkles className="w-5 h-5 text-[#A855F7] fill-[#A855F7]" />
+            </h2>
+            <p className="text-xs sm:text-sm text-[#9E98AE] mt-1">
+              Handpicked campus celebrations, hackathons and live gatherings on CampusConnect
+            </p>
           </div>
-          <h2 className="font-display font-black text-3xl sm:text-5xl text-black tracking-tight uppercase mb-4">
-            EXPERIENCE CAMPUSCONNECT TODAY
-          </h2>
-          <p className="font-mono text-xs sm:text-sm text-black/80 max-w-lg mx-auto mb-8">
-            Register your student account in seconds or sign in to browse upcoming hackathons, sports championships, and seminars.
-          </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link
-              to="/register"
-              className="px-8 py-3.5 bg-black text-white font-mono font-black text-xs sm:text-sm uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#FFF] hover:shadow-[1px_1px_0px_#FFF] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+          {/* Right Filter Dropdown: "All Tickets ▾" */}
+          <div className="relative">
+            <select
+              value={selectedTicketType}
+              onChange={(e) => setSelectedTicketType(e.target.value)}
+              className="px-4 py-2 rounded-xl bg-[#121024] border border-purple-500/25 text-xs font-semibold text-white focus:outline-none focus:border-purple-400 appearance-none pr-8 cursor-pointer shadow-md"
             >
-              CREATE NEW ACCOUNT →
-            </Link>
-            <Link
-              to="/login?role=student"
-              className="px-6 py-3.5 bg-white text-black font-mono font-bold text-xs sm:text-sm uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] hover:bg-slate-100 transition-all"
+              <option value="all">All Tickets</option>
+              <option value="free">Free Student Passes</option>
+              <option value="paid">Priority VIP Access</option>
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+
+        {/* Active Subcategory / Filter Breadcrumb Chip */}
+        {(selectedCategory !== 'all' || activeSubcategory || searchQuery) && (
+          <div className="flex flex-wrap items-center gap-2 mb-6 p-3 rounded-2xl bg-[#121024]/80 border border-purple-500/20">
+            <span className="text-xs text-slate-400 font-mono">Filtered by:</span>
+            {selectedCategory !== 'all' && (
+              <span className="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-500/40 text-xs font-semibold text-purple-300 capitalize">
+                Category: {selectedCategory}
+              </span>
+            )}
+            {activeSubcategory && (
+              <span className="px-3 py-1 rounded-full bg-pink-500/20 border border-pink-500/40 text-xs font-semibold text-pink-300">
+                Subcategory: {activeSubcategory.label}
+              </span>
+            )}
+            {searchQuery && (
+              <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-xs font-semibold text-indigo-300">
+                "{searchQuery}"
+              </span>
+            )}
+            <button
+              onClick={handleResetFilters}
+              className="ml-auto text-xs text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
             >
-              STUDENT SIGN IN
-            </Link>
-            <Link
-              to="/login?role=admin"
-              className="px-6 py-3.5 bg-[#BAE6FD] text-black font-mono font-bold text-xs sm:text-sm uppercase tracking-wider border-2 border-black shadow-[4px_4px_0px_#000] hover:bg-sky-200 transition-all"
-            >
-              ADMIN PORTAL
-            </Link>
+              <X className="w-3.5 h-3.5" />
+              <span>Clear Filter</span>
+            </button>
+          </div>
+        )}
+
+        {/* Loading Spinner */}
+        {loading ? (
+          <div className="py-24 text-center">
+            <div className="w-10 h-10 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-xs text-slate-400">Loading events...</p>
+          </div>
+        ) : filteredEvents.length === 0 ? (
+          /* ========================================================
+             EMPTY STATE (Pixel-accurate reproduction of Screenshot 1)
+             ======================================================== */
+          <div className="space-y-10">
+            <div className="rounded-[28px] bg-[#0E0C1F]/80 border border-purple-500/20 p-12 sm:p-20 text-center shadow-xl backdrop-blur-md">
+              {/* Ticket Outline Icon */}
+              <div className="w-16 h-16 rounded-2xl bg-[#1C1838] border border-purple-500/30 flex items-center justify-center text-purple-400 mx-auto mb-5 shadow-inner">
+                <Ticket className="w-8 h-8" />
+              </div>
+
+              {/* Heading */}
+              <h3 className="font-display font-extrabold text-xl sm:text-2xl text-white mb-2">
+                No Events Found
+              </h3>
+
+              {/* Subtitle */}
+              <p className="text-xs sm:text-sm text-[#9E98AE] max-w-md mx-auto mb-6">
+                {activeSubcategory
+                  ? `No events currently scheduled under "${activeSubcategory.label}". Try checking other categories or resetting filters.`
+                  : 'Try relaxing your search terms or clearing category filters.'}
+              </p>
+
+              {/* Reset Filters Purple Pill Button */}
+              <button
+                onClick={handleResetFilters}
+                className="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(139,92,246,0.4)] hover:shadow-[0_0_25px_rgba(139,92,246,0.6)] transition-all cursor-pointer"
+              >
+                Reset Search Filters
+              </button>
+            </div>
+
+            {/* Popular Other Events Recommendation when 0 matches */}
+            {events.length > 0 && (
+              <div>
+                <h4 className="text-sm font-mono uppercase tracking-wider text-purple-400 font-bold mb-4 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Other Live Campus Events You Might Like</span>
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {events.slice(0, 3).map((event) => {
+                    const capacity = event.capacity || 100;
+                    const registered = event.registeredCount || 0;
+                    const remaining = Math.max(0, capacity - registered);
+                    return (
+                      <div
+                        key={event._id}
+                        className="rounded-2xl bg-[#0E0C1F]/90 border border-purple-500/20 overflow-hidden shadow-xl hover:border-purple-500/40 hover:-translate-y-1 transition-all group flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="relative aspect-[16/9] overflow-hidden bg-[#17142E]">
+                            <img
+                              src={event.bannerUrl || event.coverImage || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80'}
+                              alt={event.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17142E]/90 border border-purple-500/30 text-[11px] font-mono font-bold text-[#D8B4FE] uppercase">
+                              {event.category}
+                            </div>
+                            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#10B981]/40 text-[#34D399] text-[11px] font-bold">
+                              {event.ticketPrice > 0 ? `₹${event.ticketPrice}` : 'FREE PASS'}
+                            </div>
+                          </div>
+                          <div className="p-5">
+                            <h3 className="font-display font-bold text-base text-white mb-1 line-clamp-1">
+                              {event.title}
+                            </h3>
+                            <p className="text-xs text-[#9E98AE] line-clamp-2 mb-3">
+                              {event.description}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="p-5 pt-0">
+                          <Link
+                            to={isAuthenticated ? `/student/events` : `/login`}
+                            className="w-full py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-center block bg-gradient-to-r from-[#8B5CF6] via-[#A855F7] to-[#EC4899] text-white shadow-md"
+                          >
+                            Book Ticket →
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Events Grid (Live real cards in the dark glowing theme) */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event) => {
+              const capacity = event.capacity || 100;
+              const registered = event.registeredCount || 0;
+              const remaining = Math.max(0, capacity - registered);
+              const isFull = remaining === 0;
+
+              return (
+                <div
+                  key={event._id}
+                  className="rounded-2xl bg-[#0E0C1F]/90 border border-purple-500/20 overflow-hidden shadow-xl hover:border-purple-500/40 hover:-translate-y-1 transition-all group flex flex-col justify-between"
+                >
+                  <div>
+                    {/* Cover Image */}
+                    <div className="relative aspect-[16/9] overflow-hidden bg-[#17142E]">
+                      <img
+                        src={event.bannerUrl || event.coverImage || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80'}
+                        alt={event.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0E0C1F] via-transparent to-transparent" />
+
+                      {/* Category Badge */}
+                      <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#17142E]/90 backdrop-blur-md border border-purple-500/30 text-[11px] font-mono font-bold text-[#D8B4FE] uppercase">
+                        {event.category}
+                      </div>
+
+                      {/* Ticket Price / Free Pill */}
+                      <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#10B981]/40 text-[#34D399] text-[11px] font-bold">
+                        {event.ticketPrice > 0 ? `₹${event.ticketPrice}` : 'FREE PASS'}
+                      </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="p-5">
+                      <div className="flex items-center gap-3 text-xs text-purple-300 font-mono mb-2">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {new Date(event.eventDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </span>
+                        <span>•</span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          {event.startTime || '10:00 AM'}
+                        </span>
+                      </div>
+
+                      <h3 className="font-display font-bold text-lg text-white mb-2 line-clamp-1 group-hover:text-purple-300 transition-colors">
+                        {event.title}
+                      </h3>
+
+                      <p className="text-xs text-[#9E98AE] line-clamp-2 leading-relaxed mb-4">
+                        {event.description}
+                      </p>
+
+                      <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono mb-4 truncate">
+                        <MapPin className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                        <span className="truncate">{event.venue}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Footer: Seats & Book Action */}
+                  <div className="p-5 pt-0 border-t border-purple-500/10">
+                    <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-3 mb-3">
+                      <span>Available: <strong className="text-white">{remaining}</strong> seats</span>
+                      <span className={isFull ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
+                        {isFull ? 'Sold Out' : 'Open'}
+                      </span>
+                    </div>
+
+                    <Link
+                      to={isAuthenticated ? `/student/events` : `/login`}
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-center block transition-all shadow-md ${
+                        isFull
+                          ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-[#8B5CF6] via-[#A855F7] to-[#EC4899] hover:from-[#7C3AED] hover:to-[#DB2777] text-white shadow-[0_0_20px_rgba(168,85,247,0.3)]'
+                      }`}
+                    >
+                      {isFull ? 'Registration Closed' : 'Book Ticket →'}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ========================================================
+          4. THREE STAT METRICS BAR
+         ======================================================== */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-20">
+        <div className="rounded-2xl bg-[#0E0C1F]/60 border border-purple-500/20 p-8 sm:p-10 shadow-lg">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-purple-500/20">
+            <div className="pt-4 md:pt-0">
+              <div className="font-display font-black text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-[#A78BFA] to-[#C084FC] tracking-tight">
+                10,000+
+              </div>
+              <div className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
+                TICKETS BOOKED
+              </div>
+            </div>
+
+            <div className="pt-4 md:pt-0">
+              <div className="font-display font-black text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-[#A78BFA] to-[#C084FC] tracking-tight">
+                500+
+              </div>
+              <div className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
+                VERIFIED EVENTS
+              </div>
+            </div>
+
+            <div className="pt-4 md:pt-0">
+              <div className="font-display font-black text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-[#A78BFA] to-[#C084FC] tracking-tight">
+                99.9%
+              </div>
+              <div className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
+                INSTANT OTP SUCCESS
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ========================================================
-          10. FOOTER (Matches CONFERIO reference footer)
+          5. CONTACTS & FOOTER SECTION
          ======================================================== */}
-      <footer className="bg-black text-white py-12 px-4 sm:px-8">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <span className="font-display font-black text-xl text-white tracking-tighter uppercase">
-              CAMPUSCONNECT<span className="text-[#F5DF4D]">.CC</span>
-            </span>
-            <span className="text-slate-600 font-mono">|</span>
-            <span className="font-mono text-xs text-slate-400">
-              CampusConnect Modern Event & Ticketing Platform
-            </span>
+      <footer id="footer-contact" className="border-t border-purple-500/20 bg-[#07060F] pt-16 pb-12 px-4 sm:px-6 relative z-20">
+        <div className="max-w-7xl mx-auto space-y-12">
+          {/* Dedicated Contact & Support Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* 1. Event Organizers Card */}
+            <div id="contact-organizers" className="p-6 rounded-2xl bg-[#0E0C22] border border-purple-500/25 shadow-lg">
+              <div className="w-10 h-10 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center mb-4">
+                <Users className="w-5 h-5" />
+              </div>
+              <h4 className="font-display font-bold text-white text-base mb-2">Event Organizers</h4>
+              <p className="text-xs text-[#9E98AE] mb-4">Connect directly with student councils & technical committees.</p>
+              <div className="space-y-2 text-xs font-mono text-slate-300">
+                <div className="flex items-center gap-2">
+                  <span className="text-purple-400 font-bold">•</span>
+                  <span>Cultural Council: culture@campusconnect.edu</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-purple-400 font-bold">•</span>
+                  <span>Turing Society: hackathons@campusconnect.edu</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-purple-400 font-bold">•</span>
+                  <span>Sports Board: sports@campusconnect.edu</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Support Team Card */}
+            <div id="contact-support" className="p-6 rounded-2xl bg-[#0E0C22] border border-purple-500/25 shadow-lg">
+              <div className="w-10 h-10 rounded-xl bg-pink-600/20 text-pink-400 flex items-center justify-center mb-4">
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <h4 className="font-display font-bold text-white text-base mb-2">Support Team</h4>
+              <p className="text-xs text-[#9E98AE] mb-4">Instant assistance for ticket bookings and OTP verification.</p>
+              <div className="space-y-2 text-xs font-mono text-slate-300">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Helpline: +91 98765 43210 (24x7)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Support: support@campusconnect.edu</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Kalam Innovation Centre, Room 104</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. My Tickets Quick Access Card */}
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-[#1A1338] to-[#120E28] border border-purple-500/30 shadow-lg flex flex-col justify-between">
+              <div>
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white flex items-center justify-center mb-4 shadow-md">
+                  <Ticket className="w-5 h-5" />
+                </div>
+                <h4 className="font-display font-bold text-white text-base mb-2">My Booked Tickets</h4>
+                <p className="text-xs text-[#9E98AE] mb-4">Access your confirmed event passes, QR codes, and booking history anytime.</p>
+              </div>
+              <button
+                onClick={() => handleTicketsClick('/student/my-tickets')}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#EC4899] text-white text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer shadow-md"
+              >
+                <span>View My Bookings</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 font-mono text-xs text-slate-400">
-            <a href="#events" className="hover:text-white transition-colors">Events</a>
-            <a href="#schedule" className="hover:text-white transition-colors">Schedule</a>
-            <a href="#tickets" className="hover:text-white transition-colors">Passes</a>
-            <a href="#coming-soon" className="hover:text-[#F5DF4D] transition-colors">Coming Soon</a>
-            <Link to="/login" className="hover:text-[#F5DF4D] transition-colors">Sign In</Link>
-            <Link to="/register" className="text-[#F5DF4D] hover:underline font-bold">Register Free</Link>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-purple-500/10">
+            {/* Column 1: Brand & Bio & Badges */}
+            <div className="md:col-span-5 space-y-5">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/campus-icon-transparent.png"
+                  alt="CampusConnect Logo"
+                  className="w-10 h-10 object-contain drop-shadow-[0_0_15px_rgba(6,182,212,0.45)]"
+                />
+                <span className="font-display font-extrabold text-2xl text-white tracking-tight uppercase">
+                  CAMPUS<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#A855F7] via-[#38BDF8] to-[#06B6D4]">CONNECT</span>
+                </span>
+              </div>
+
+              <p className="text-xs sm:text-sm text-[#9E98AE] leading-relaxed max-w-sm">
+                Discover extraordinary concerts, vibrant festivals, sports showdowns, and hackathons. Book your next unforgettable memory in seconds.
+              </p>
+
+              {/* Two Trust Badges */}
+              <div className="flex items-center gap-3 pt-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#121024] border border-purple-500/30 text-xs font-medium text-slate-300 shadow-sm">
+                  <ShieldCheck className="w-4 h-4 text-[#34D399]" />
+                  <span>Verified Organizers</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#121024] border border-purple-500/30 text-xs font-medium text-slate-300 shadow-sm">
+                  <Star className="w-4 h-4 text-[#FBBF24] fill-[#FBBF24]" />
+                  <span>4.9 Star Rating</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: Explore Categories */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="font-display font-bold text-sm text-white uppercase tracking-wider mb-4">
+                Explore Categories
+              </h4>
+              <ul className="space-y-2.5 text-xs text-[#9E98AE]">
+                <li>
+                  <button
+                    onClick={() => { setSelectedCategory('all'); setActiveSubcategory(null); window.scrollTo({ top: 450, behavior: 'smooth' }); }}
+                    className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>✨</span>
+                    <span>All Events</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => { setSelectedCategory('hackathon'); setActiveSubcategory(null); window.scrollTo({ top: 450, behavior: 'smooth' }); }}
+                    className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>💻</span>
+                    <span>Hackathons & Sprints</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => { setSelectedCategory('events'); setActiveSubcategory(null); window.scrollTo({ top: 450, behavior: 'smooth' }); }}
+                    className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>🎭</span>
+                    <span>Campus Cultural Events</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => { setSelectedCategory('sports'); setActiveSubcategory(null); window.scrollTo({ top: 450, behavior: 'smooth' }); }}
+                    className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>🏆</span>
+                    <span>Sports Tournaments</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => handleTicketsClick('/student/my-tickets')}
+                    className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer text-purple-300"
+                  >
+                    <span>🎟</span>
+                    <span>My Booked Tickets</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Stay In The Loop (Newsletter) */}
+            <div className="md:col-span-4 space-y-3">
+              <h4 className="font-display font-bold text-sm text-white uppercase tracking-wider mb-2">
+                Stay In The Loop
+              </h4>
+              <p className="text-xs text-[#9E98AE] leading-relaxed mb-4">
+                Subscribe to get exclusive early-bird tickets and weekend event recommendations.
+              </p>
+
+              <form onSubmit={handleNewsletterSubmit} className="relative">
+                <input
+                  type="email"
+                  required
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  className="w-full pl-4 pr-12 py-3 rounded-xl bg-[#121024] border border-purple-500/30 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400 transition-colors"
+                />
+                <button
+                  type="submit"
+                  className="w-9 h-9 rounded-lg bg-gradient-to-r from-[#8B5CF6] to-[#EC4899] text-white flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 hover:opacity-90 transition-opacity cursor-pointer shadow-md"
+                  title="Subscribe"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+
+              {newsletterSubscribed && (
+                <p className="text-xs text-emerald-400 font-mono pt-1">
+                  ✓ Thank you! You are subscribed to event alerts.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Copyright & Credit Bar */}
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#716B82] font-mono">
+            <div>
+              © 2026 CampusConnect Platform. All rights reserved.
+            </div>
+            <div>
+              Crafted with <span className="text-[#F43F5E]">❤️</span> for event lovers
+            </div>
           </div>
         </div>
       </footer>
