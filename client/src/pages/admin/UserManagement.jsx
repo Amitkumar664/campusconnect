@@ -20,6 +20,15 @@ const UserManagement = () => {
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    fullName: '',
+    department: '',
+    studentOrEmployeeId: '',
+    phone: '',
+    role: 'student'
+  });
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -99,6 +108,45 @@ const UserManagement = () => {
       setFeedback({
         type: 'error',
         text: error.response?.data?.message || 'Failed to provision user.'
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (u) => {
+    setEditingUser(u);
+    setEditFormData({
+      fullName: u.fullName || '',
+      department: u.department || '',
+      studentOrEmployeeId: u.studentOrEmployeeId || '',
+      phone: u.phone || '',
+      role: u.role || 'student'
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleUpdateUser = async (e) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setSubmitting(true);
+    setFeedback({ type: '', text: '' });
+
+    try {
+      const res = await userAPI.update(editingUser._id, editFormData);
+      if (res.data.success) {
+        setFeedback({
+          type: 'success',
+          text: `Updated profile details for ${editFormData.fullName}.`
+        });
+        setEditModalOpen(false);
+        setEditingUser(null);
+        loadUsers();
+      }
+    } catch (error) {
+      setFeedback({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to update user details.'
       });
     } finally {
       setSubmitting(false);
@@ -242,17 +290,26 @@ const UserManagement = () => {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => handleToggleStatus(u)}
-                        title={u.isActive ? 'Deactivate Account' : 'Activate Account'}
-                        className={`p-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                          u.isActive
-                            ? 'bg-[#EF4444]/15 text-[#EF4444] hover:bg-[#EF4444]/25'
-                            : 'bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/25'
-                        }`}
-                      >
-                        <Power className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => openEditModal(u)}
+                          title="Edit User Details"
+                          className="p-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 transition-colors cursor-pointer"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(u)}
+                          title={u.isActive ? 'Deactivate Account' : 'Activate Account'}
+                          className={`p-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                            u.isActive
+                              ? 'bg-[#EF4444]/15 text-[#EF4444] hover:bg-[#EF4444]/25'
+                              : 'bg-[#10B981]/15 text-[#10B981] hover:bg-[#10B981]/25'
+                          }`}
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -360,6 +417,100 @@ const UserManagement = () => {
                   className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white text-xs font-bold shadow-md cursor-pointer"
                 >
                   {submitting ? 'Creating...' : 'Create Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit User Details Modal (Admin Only) */}
+      {editModalOpen && editingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-[24px] bg-[#0E0C22] border border-purple-500/30 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-purple-500/20 pb-3">
+              <h3 className="text-base font-bold text-white">Edit Account Details</h3>
+              <button
+                onClick={() => setEditModalOpen(false)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateUser} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-400 mb-1 font-medium">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editFormData.fullName}
+                  onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-400 mb-1 font-medium">Role</label>
+                  <select
+                    value={editFormData.role}
+                    onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="student">Student</option>
+                    <option value="admin">Administrator</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1 font-medium">ID Number</label>
+                  <input
+                    type="text"
+                    required
+                    value={editFormData.studentOrEmployeeId}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, studentOrEmployeeId: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400 uppercase"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1 font-medium">Department / Branch</label>
+                <input
+                  type="text"
+                  required
+                  value={editFormData.department}
+                  onChange={(e) => setEditFormData({ ...editFormData, department: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-400 mb-1 font-medium">Contact Phone</label>
+                <input
+                  type="text"
+                  value={editFormData.phone}
+                  onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400 font-mono"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-purple-500/20">
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[#161233] hover:bg-[#1E1945] text-white text-xs font-semibold border border-purple-500/20 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white text-xs font-bold shadow-md cursor-pointer"
+                >
+                  {submitting ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>

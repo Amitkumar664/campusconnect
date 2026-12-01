@@ -262,10 +262,21 @@ const updateProfile = async (req, res) => {
 
     const { fullName, phone, avatarUrl, department } = req.body;
 
-    if (fullName) user.fullName = fullName;
-    if (phone !== undefined) user.phone = phone;
-    if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
-    if (department) user.department = department;
+    if (user.role === 'admin') {
+      if (fullName) user.fullName = fullName;
+      if (phone !== undefined) user.phone = phone;
+      if (department) user.department = department;
+      if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
+    } else {
+      // Students are only permitted to update their profile photo
+      if (avatarUrl === undefined) {
+        return res.status(403).json({
+          success: false,
+          message: 'Students can only update their profile photo. Contact an Administrator to change account details.'
+        });
+      }
+      user.avatarUrl = avatarUrl;
+    }
 
     const updatedUser = await user.save();
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -14,24 +14,15 @@ import {
   Users,
   Bell,
   Settings,
-  LogOut,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
-  Compass,
-  FileCheck
+  Compass
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isCollapsed, setIsCollapsed, isMobileOpen, setIsMobileOpen }) => {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const location = useLocation();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
 
   const getNavLinks = () => {
     if (user?.role === 'admin') {
@@ -157,33 +148,6 @@ const Sidebar = ({ isCollapsed, setIsCollapsed, isMobileOpen, setIsMobileOpen })
               </NavLink>
             );
           })}
-        </div>
-
-        {/* User Card & Logout */}
-        <div className="p-3 border-t border-purple-500/20 bg-[#070512]">
-          <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#161233]/90 border border-purple-500/25 mb-2 shadow-inner">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#7C3AED] via-[#6366F1] to-[#06B6D4] text-white font-bold text-sm flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.4)] flex-shrink-0">
-              {user?.fullName?.charAt(0) || 'U'}
-            </div>
-            {!isCollapsed && (
-              <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-xs font-semibold text-white truncate tracking-tight">
-                  {user?.fullName}
-                </span>
-                <span className="text-[10px] text-cyan-300 font-mono uppercase tracking-wider font-semibold">
-                  {user?.role}
-                </span>
-              </div>
-            )}
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors group cursor-pointer"
-          >
-            <LogOut className="w-4 h-4 flex-shrink-0 group-hover:scale-110 transition-transform" />
-            {!isCollapsed && <span>Sign Out</span>}
-          </button>
         </div>
       </aside>
     </>

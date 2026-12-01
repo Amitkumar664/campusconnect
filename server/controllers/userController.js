@@ -143,11 +143,12 @@ const updateUser = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    const { fullName, department, phone, role, isActive } = req.body;
+    const { fullName, department, phone, role, isActive, studentOrEmployeeId } = req.body;
 
     if (fullName) user.fullName = fullName;
     if (department) user.department = department;
     if (phone !== undefined) user.phone = phone;
+    if (studentOrEmployeeId) user.studentOrEmployeeId = studentOrEmployeeId.toUpperCase();
     if (role && ['student', 'admin'].includes(role)) user.role = role;
     if (isActive !== undefined) user.isActive = isActive;
 

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
   Lock,
@@ -18,7 +18,9 @@ import {
   CheckCircle2,
   ShieldAlert,
   ShieldCheck,
-  KeyRound
+  KeyRound,
+  ChevronDown,
+  Check
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -33,9 +35,22 @@ const Register = () => {
   });
   const [isAdminOrFaculty, setIsAdminOrFaculty] = useState(false);
   const [adminAllotedId, setAdminAllotedId] = useState('');
+  const [otherDepartment, setOtherDepartment] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
+  const branchDropdownRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (branchDropdownRef.current && !branchDropdownRef.current.contains(e.target)) {
+        setBranchDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -136,12 +151,16 @@ const Register = () => {
       return;
     }
 
+    const finalDepartment = (isAdminOrFaculty && formData.department === 'Others')
+      ? (otherDepartment.trim() || 'Others')
+      : formData.department;
+
     setLoading(true);
     const result = await register({
       fullName: trimmedName,
       email: trimmedEmail,
       password: formData.password,
-      department: formData.department,
+      department: finalDepartment,
       studentOrEmployeeId: formData.studentOrEmployeeId,
       phone: formData.phone,
       role: isAdminOrFaculty ? 'admin' : 'student',
@@ -170,7 +189,8 @@ const Register = () => {
     'Civil Engineering',
     'Electrical & Electronics',
     'Biotechnology',
-    'Management Studies / MBA'
+    'Management Studies / MBA',
+    ...(isAdminOrFaculty ? ['Others'] : [])
   ];
 
   return (
@@ -214,18 +234,20 @@ const Register = () => {
           {/* ========================================================
               LEFT PANEL: Sign Up Form & Details
              ======================================================== */}
-          <div className="relative rounded-[28px] overflow-hidden border border-purple-500/30 bg-[#0E0C22]/95 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] p-6 sm:p-8 flex flex-col justify-between">
+          <div className="relative rounded-[28px] border border-purple-500/30 bg-[#0E0C22]/95 backdrop-blur-2xl shadow-[0_25px_70px_rgba(0,0,0,0.85)] p-6 sm:p-8 flex flex-col justify-between z-20">
             
-            {/* Tech Corner Decorative Brackets */}
-            <div className="absolute top-4 left-4 text-purple-400/25 pointer-events-none select-none text-xs font-mono">
-              ┌───┐
-            </div>
-            <div className="absolute bottom-4 right-4 text-purple-400/25 pointer-events-none select-none text-xs font-mono">
-              └───┘
-            </div>
+            {/* Tech Corner Decorative Brackets & Ambient Glow (clipped cleanly inside rounded corners) */}
+            <div className="absolute inset-0 rounded-[28px] overflow-hidden pointer-events-none">
+              <div className="absolute top-4 left-4 text-purple-400/25 select-none text-xs font-mono">
+                ┌───┐
+              </div>
+              <div className="absolute bottom-4 right-4 text-purple-400/25 select-none text-xs font-mono">
+                └───┘
+              </div>
 
-            {/* Subtle background ambient particle */}
-            <div className="absolute -top-10 -left-10 w-44 h-44 bg-cyan-500/[0.08] rounded-full blur-3xl pointer-events-none" />
+              {/* Subtle background ambient particle */}
+              <div className="absolute -top-10 -left-10 w-44 h-44 bg-cyan-500/[0.08] rounded-full blur-3xl" />
+            </div>
 
             <div>
               {/* Logo: User's Official CampusConnect Torus Logo */}
@@ -298,29 +320,88 @@ const Register = () => {
                     />
                   </div>
 
-                  {/* Branch / Department */}
-                  <div className="relative flex items-center rounded-xl bg-[#161330]/90 border border-purple-500/25 focus-within:border-cyan-400 focus-within:shadow-[0_0_15px_rgba(6,182,212,0.25)] transition-all">
-                    <div className="pl-3.5 text-purple-400/80 pointer-events-none">
-                      <Building className="w-4 h-4 text-cyan-400" />
-                    </div>
-                    <select
-                      name="department"
-                      required
-                      value={formData.department}
-                      onChange={handleChange}
-                      className="w-full pl-3 pr-3 py-2.5 bg-[#161330] text-white focus:outline-none text-xs font-medium cursor-pointer rounded-xl truncate"
+                  {/* Branch / Department Custom Cyber Dropdown */}
+                  <div className="relative" ref={branchDropdownRef}>
+                    <button
+                      type="button"
+                      onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
+                      className={`w-full flex items-center justify-between pl-3.5 pr-3 py-2.5 rounded-xl bg-[#161330]/90 hover:bg-[#1C183D] border transition-all cursor-pointer text-xs sm:text-sm font-medium ${
+                        branchDropdownOpen
+                          ? 'border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
+                          : 'border-purple-500/25 hover:border-purple-400/50'
+                      }`}
                     >
-                      <option value="" disabled className="bg-[#121024] text-slate-400">
-                        Select Branch / Department
-                      </option>
-                      {departments.map((dept) => (
-                        <option key={dept} value={dept} className="bg-[#121024] text-white">
-                          {dept}
-                        </option>
-                      ))}
-                    </select>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Building className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <span className={`truncate ${formData.department ? 'text-white' : 'text-slate-500'}`}>
+                          {formData.department || 'Select Branch / Department'}
+                        </span>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-purple-300 shrink-0 transition-transform duration-200 ${
+                          branchDropdownOpen ? 'rotate-180 text-cyan-400' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {branchDropdownOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                          transition={{ duration: 0.16 }}
+                          className="absolute left-0 right-0 top-full mt-2 bg-[#0E0C22]/98 backdrop-blur-2xl border border-purple-500/35 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] p-1.5 z-50 max-h-60 overflow-y-auto space-y-1"
+                        >
+                          {departments.map((dept) => {
+                            const isSelected = formData.department === dept;
+                            return (
+                              <button
+                                key={dept}
+                                type="button"
+                                onClick={() => {
+                                  setFormData((prev) => ({ ...prev, department: dept }));
+                                  setBranchDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white shadow-md font-semibold'
+                                    : 'text-[#C7C3D6] hover:bg-purple-600/20 hover:text-white'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      isSelected ? 'bg-white' : 'bg-purple-400/60'
+                                    }`}
+                                  />
+                                  <span className="truncate">{dept}</span>
+                                </div>
+                                {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </div>
+
+                {/* If Admin selected "Others", optionally let them specify their department */}
+                {isAdminOrFaculty && formData.department === 'Others' && (
+                  <div className="relative flex items-center rounded-xl bg-[#161330]/90 border border-purple-500/25 focus-within:border-cyan-400 focus-within:shadow-[0_0_15px_rgba(6,182,212,0.25)] transition-all">
+                    <div className="pl-3.5 text-purple-400/80 pointer-events-none">
+                      <Building className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <input
+                      type="text"
+                      value={otherDepartment}
+                      onChange={(e) => setOtherDepartment(e.target.value)}
+                      placeholder="Specify Branch / Department (e.g. Administration, Dean Office)"
+                      className="w-full pl-3 pr-4 py-2.5 bg-transparent text-white placeholder-slate-500 focus:outline-none text-xs sm:text-sm font-medium"
+                    />
+                  </div>
+                )}
 
                 {/* Field 4: 6-Digit Admin Allotted ID (ONLY when signing up as Admin/Faculty) */}
                 {isAdminOrFaculty && (
@@ -422,8 +503,13 @@ const Register = () => {
                     id="adminSignUpCheck"
                     checked={isAdminOrFaculty}
                     onChange={(e) => {
-                      setIsAdminOrFaculty(e.target.checked);
+                      const checked = e.target.checked;
+                      setIsAdminOrFaculty(checked);
                       setError('');
+                      if (!checked && formData.department === 'Others') {
+                        setFormData((prev) => ({ ...prev, department: '' }));
+                        setOtherDepartment('');
+                      }
                     }}
                     className="w-4 h-4 rounded border-purple-500/40 bg-[#161330] text-cyan-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#06B6D4]"
                   />

@@ -50,22 +50,6 @@ import { eventAPI } from '../services/api';
 // ==========================================
 const MENU_ITEMS = [
   {
-    id: 'home',
-    label: 'Home',
-    type: 'link'
-  },
-  {
-    id: 'all-events',
-    label: 'All Events',
-    type: 'dropdown',
-    items: [
-      { id: 'all-upcoming', label: 'All Upcoming Events', icon: Sparkles, query: '' },
-      { id: 'all-featured', label: 'Featured Campus Highlights', icon: Flame, query: 'featured' },
-      { id: 'all-free', label: 'Free Student Passes', icon: Ticket, query: 'free' },
-      { id: 'all-festivals', label: 'Flagship Cultural Fests', icon: Music, query: 'festival' }
-    ]
-  },
-  {
     id: 'hackathons',
     label: 'Hackathons',
     type: 'dropdown',
@@ -154,7 +138,29 @@ const Landing = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState({});
   const [ticketsDropdownOpen, setTicketsDropdownOpen] = useState(false);
+  const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
+  const [ticketTypeDropdownOpen, setTicketTypeDropdownOpen] = useState(false);
   const dropdownTimeoutRef = useRef(null);
+  const dateDropdownRef = useRef(null);
+  const ticketDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dateDropdownRef.current && !dateDropdownRef.current.contains(e.target)) {
+        setDateDropdownOpen(false);
+      }
+      if (ticketDropdownRef.current && !ticketDropdownRef.current.contains(e.target)) {
+        setTicketTypeDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSearchTrigger = () => {
+    const el = document.getElementById('upcoming-events') || document.getElementById('events-grid');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
 
   // Newsletter email state
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -250,9 +256,38 @@ const Landing = () => {
         if (selectedTicketType === 'paid' && (ev.ticketPrice || 0) === 0) return false;
       }
 
+      // 5. Date Range filter
+      if (selectedDateFilter && selectedDateFilter !== 'All Dates') {
+        const evDate = new Date(ev.eventDate);
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+        if (selectedDateFilter === 'Today') {
+          if (evDate < todayStart || evDate > todayEnd) return false;
+        } else if (selectedDateFilter === 'This Weekend') {
+          const day = now.getDay();
+          const daysToFriday = (5 - day + 7) % 7;
+          const friday = new Date(todayStart);
+          friday.setDate(todayStart.getDate() + daysToFriday);
+          const sunday = new Date(friday);
+          sunday.setDate(friday.getDate() + 2);
+          sunday.setHours(23, 59, 59, 999);
+          if (evDate < friday || evDate > sunday) return false;
+        } else if (selectedDateFilter === 'Next 7 Days') {
+          const next7 = new Date(todayStart);
+          next7.setDate(todayStart.getDate() + 7);
+          next7.setHours(23, 59, 59, 999);
+          if (evDate < todayStart || evDate > next7) return false;
+        } else if (selectedDateFilter === 'This Month') {
+          const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+          if (evDate < todayStart || evDate > monthEnd) return false;
+        }
+      }
+
       return true;
     });
-  }, [events, selectedCategory, activeSubcategory, searchQuery, selectedTicketType]);
+  }, [events, selectedCategory, activeSubcategory, searchQuery, selectedTicketType, selectedDateFilter]);
 
   const handleSelectSubcategory = (menu, subItem) => {
     setOpenDropdown(null);
@@ -333,25 +368,27 @@ const Landing = () => {
             </div>
           </Link>
 
-          {/* Desktop Navigation Menu (6 primary sections + My Tickets) */}
+          {/* Desktop Navigation Menu (All Events + Category Dropdowns + My Tickets) */}
           <nav className="hidden xl:flex items-center bg-[#121024]/90 backdrop-blur-md border border-purple-500/20 rounded-full px-2 py-1 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-            {/* 1. Home */}
+            {/* 1. All Events (Single Unified Button) */}
             <button
               onClick={() => {
                 handleResetFilters();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                const el = document.getElementById('events-grid');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                else window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 selectedCategory === 'all' && !activeSubcategory
                   ? 'bg-gradient-to-r from-[#6D28D9] to-[#7C3AED] text-white shadow-[0_0_15px_rgba(124,58,237,0.6)] font-bold'
                   : 'text-[#9E98AE] hover:text-white hover:bg-white/5'
               }`}
             >
-              Home
+              All Events
             </button>
 
-            {/* Dropdown Menus: All Events, Hackathons, Events, Sports, Contacts */}
-            {MENU_ITEMS.slice(1).map((menu) => {
+            {/* Dropdown Menus: Hackathons, Events, Sports, Contacts */}
+            {MENU_ITEMS.map((menu) => {
               const isOpen = openDropdown === menu.id;
               const isCategoryActive = selectedCategory === menu.category;
 
@@ -527,18 +564,25 @@ const Landing = () => {
               className="xl:hidden mt-4 bg-[#0E0C22]/95 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-4 shadow-2xl overflow-hidden"
             >
               <div className="space-y-2">
+                {/* All Events (Single Unified Button) */}
                 <button
                   onClick={() => {
                     handleResetFilters();
                     setMobileMenuOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    const el = document.getElementById('events-grid');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    else window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="w-full text-left px-3 py-2 rounded-xl text-sm font-semibold text-white hover:bg-white/5"
+                  className={`w-full text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                    selectedCategory === 'all' && !activeSubcategory
+                      ? 'text-white bg-purple-600/20 font-bold'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`}
                 >
-                  Home
+                  All Events
                 </button>
 
-                {MENU_ITEMS.slice(1).map((menu) => (
+                {MENU_ITEMS.map((menu) => (
                   <div key={menu.id} className="border-t border-purple-500/10 pt-2">
                     <button
                       onClick={() => setMobileExpanded(prev => ({ ...prev, [menu.id]: !prev[menu.id] }))}
@@ -587,18 +631,20 @@ const Landing = () => {
       {/* ========================================================
           2. HERO CARD SECTION (Strictly CampusConnect)
          ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-12 relative z-20">
-        <div className="relative rounded-[32px] overflow-hidden border border-purple-500/20 shadow-[0_30px_90px_rgba(0,0,0,0.85)] group">
-          {/* Background Atmospheric Concert Crowd Image */}
-          <div
-            className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
-            style={{
-              backgroundImage: `url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80')`
-            }}
-          />
-          {/* Deep Dark Purple Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A16] via-[#0B0A16]/80 to-[#0B0A16]/40" />
-          <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#0B0A16]/40 to-[#0B0A16]" />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-12 relative z-30">
+        <div className="relative rounded-[32px] border border-purple-500/20 shadow-[0_30px_90px_rgba(0,0,0,0.85)] group">
+          {/* Background Atmospheric Concert Crowd Image (Clipped inside rounded corners) */}
+          <div className="absolute inset-0 rounded-[32px] overflow-hidden pointer-events-none">
+            <div
+              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-105"
+              style={{
+                backgroundImage: `url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1600&q=80')`
+              }}
+            />
+            {/* Deep Dark Purple Gradient Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0A16] via-[#0B0A16]/80 to-[#0B0A16]/40" />
+            <div className="absolute inset-0 bg-radial-gradient from-transparent via-[#0B0A16]/40 to-[#0B0A16]" />
+          </div>
 
           {/* Hero Content */}
           <div className="relative z-10 px-6 sm:px-12 pt-20 sm:pt-28 pb-14 sm:pb-16 max-w-4xl">
@@ -615,49 +661,108 @@ const Landing = () => {
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base md:text-lg text-[#C7C3D6] max-w-2xl leading-relaxed mb-10 font-normal">
-              Explore top concerts, cultural festivals, tech summits, and sports events. Reserve your spot seamlessly with instant OTP verification....
+              Explore top concerts, cultural festivals, tech summits, and sports events. Reserve your spot seamlessly with verified campus entry passes.
             </p>
 
-            {/* --- Floating Search Bar (Location Selector Removed) --- */}
-            <div className="bg-[#0E0C1F]/90 backdrop-blur-xl border border-purple-500/30 rounded-2xl p-2.5 sm:p-3 shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex flex-col md:flex-row items-center gap-2 max-w-3xl">
+            {/* --- Floating Modern Search Bar --- */}
+            <div className="bg-[#0E0C1F]/95 backdrop-blur-2xl border border-purple-500/30 rounded-2xl p-2.5 sm:p-3 shadow-[0_20px_50px_rgba(0,0,0,0.85)] flex flex-col md:flex-row items-center gap-2.5 max-w-3xl">
               {/* Field 1: Title or Category Search */}
               <div className="relative flex-1 w-full">
-                <Search className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSearchTrigger();
+                  }}
                   placeholder="Search by title, hackathon, or category..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#17142E]/80 border border-purple-500/20 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-purple-400 transition-colors"
+                  className="w-full pl-10 pr-9 py-2.5 bg-[#161233]/90 border border-purple-500/25 rounded-xl text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(6,182,212,0.25)] transition-all"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
-              {/* Field 2: Date Selector */}
-              <div className="relative w-full md:w-52">
-                <Calendar className="w-4 h-4 text-purple-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <select
-                  value={selectedDateFilter}
-                  onChange={(e) => setSelectedDateFilter(e.target.value)}
-                  className="w-full pl-9 pr-7 py-2.5 bg-[#17142E]/80 border border-purple-500/20 rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:border-purple-400 appearance-none cursor-pointer"
+              {/* Field 2: Custom Date Selector Dropdown (No native OS square select) */}
+              <div className="relative w-full md:w-56" ref={dateDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setDateDropdownOpen(!dateDropdownOpen)}
+                  className="w-full pl-3.5 pr-3 py-2.5 bg-[#161233]/90 hover:bg-[#1C1838] border border-purple-500/25 hover:border-cyan-400/50 rounded-xl text-xs sm:text-sm text-white flex items-center justify-between transition-all shadow-sm cursor-pointer"
                 >
-                  {DATES.map((d) => (
-                    <option key={d} value={d} className="bg-[#17142E] text-white">
-                      {d}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="flex items-center gap-2 truncate">
+                    <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span className="truncate font-medium">{selectedDateFilter}</span>
+                  </div>
+                  <ChevronDown className={`w-3.5 h-3.5 text-purple-300 transition-transform duration-200 shrink-0 ${dateDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                  {dateDropdownOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute left-0 right-0 top-full mt-2 bg-[#0E0C22]/98 backdrop-blur-2xl border border-purple-500/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-1.5 z-50 space-y-1"
+                    >
+                      {DATES.map((d) => {
+                        const isSelected = selectedDateFilter === d;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => {
+                              setSelectedDateFilter(d);
+                              setDateDropdownOpen(false);
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white shadow-md'
+                                : 'text-[#C7C3D6] hover:bg-purple-600/20 hover:text-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-purple-400/60'}`} />
+                              <span>{d}</span>
+                            </div>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
-              {/* Reset Button */}
-              <button
-                onClick={handleResetFilters}
-                className="w-full md:w-auto px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-purple-500/20 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                title="Reset all filters"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </button>
+              {/* Action Buttons: Search & Reset */}
+              <div className="flex items-center gap-2 w-full md:w-auto">
+                <button
+                  type="button"
+                  onClick={handleSearchTrigger}
+                  className="flex-1 md:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#6366F1] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] text-white text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(6,182,212,0.35)] hover:shadow-[0_0_25px_rgba(124,58,237,0.5)] transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                >
+                  <Search className="w-4 h-4" />
+                  <span>Search</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-purple-500/20 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                  title="Reset all filters"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -679,18 +784,63 @@ const Landing = () => {
             </p>
           </div>
 
-          {/* Right Filter Dropdown: "All Tickets ▾" */}
-          <div className="relative">
-            <select
-              value={selectedTicketType}
-              onChange={(e) => setSelectedTicketType(e.target.value)}
-              className="px-4 py-2 rounded-xl bg-[#121024] border border-purple-500/25 text-xs font-semibold text-white focus:outline-none focus:border-purple-400 appearance-none pr-8 cursor-pointer shadow-md"
+          {/* Right Filter Dropdown: "All Tickets ▾" (Custom Cyber Dropdown) */}
+          <div className="relative" ref={ticketDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setTicketTypeDropdownOpen(!ticketTypeDropdownOpen)}
+              className="px-4 py-2 rounded-xl bg-[#121024] hover:bg-[#1C1838] border border-purple-500/25 hover:border-purple-400 text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer shadow-md transition-all"
             >
-              <option value="all">All Tickets</option>
-              <option value="free">Free Student Passes</option>
-              <option value="paid">Priority VIP Access</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <span>
+                {selectedTicketType === 'free'
+                  ? 'Free Student Passes'
+                  : selectedTicketType === 'paid'
+                  ? 'Paid Events'
+                  : 'All Tickets'}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-purple-300 transition-transform duration-200 ${ticketTypeDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <AnimatePresence>
+              {ticketTypeDropdownOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                  transition={{ duration: 0.16 }}
+                  className="absolute right-0 top-full mt-2 w-48 bg-[#0E0C22]/98 backdrop-blur-2xl border border-purple-500/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-1.5 z-50 space-y-1"
+                >
+                  {[
+                    { id: 'all', label: 'All Tickets' },
+                    { id: 'free', label: 'Free Student Passes' },
+                    { id: 'paid', label: 'Paid Events' }
+                  ].map((t) => {
+                    const isSelected = selectedTicketType === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTicketType(t.id);
+                          setTicketTypeDropdownOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white shadow-md'
+                            : 'text-[#C7C3D6] hover:bg-purple-600/20 hover:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-purple-400/60'}`} />
+                          <span>{t.label}</span>
+                        </div>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -936,7 +1086,7 @@ const Landing = () => {
                 99.9%
               </div>
               <div className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
-                INSTANT OTP SUCCESS
+                DIGITAL PASSES
               </div>
             </div>
           </div>
@@ -979,7 +1129,7 @@ const Landing = () => {
                 <HelpCircle className="w-5 h-5" />
               </div>
               <h4 className="font-display font-bold text-white text-base mb-2">Support Team</h4>
-              <p className="text-xs text-[#9E98AE] mb-4">Instant assistance for ticket bookings and OTP verification.</p>
+              <p className="text-xs text-[#9E98AE] mb-4">Instant assistance for ticket bookings and event passes.</p>
               <div className="space-y-2 text-xs font-mono text-slate-300">
                 <div className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-pink-400" />
