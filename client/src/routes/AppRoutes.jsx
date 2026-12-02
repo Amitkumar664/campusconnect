@@ -38,7 +38,13 @@ const AppRoutes = () => {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/profile" element={<Profile />} />
+
+      {/* Shared Protected Profile Route inside Portal Layout */}
+      <Route element={<ProtectedRoute allowedRoles={['student', 'admin']} />}>
+        <Route element={<DashboardLayout />}>
+          <Route path="/profile" element={<Profile />} />
+        </Route>
+      </Route>
 
       {/* Student Protected Portal */}
       <Route element={<ProtectedRoute allowedRoles={['student']} />}>

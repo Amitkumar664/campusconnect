@@ -200,17 +200,17 @@ const EventManagement = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <Calendar className="w-6 h-6 text-[#387ED1]" />
+            <Calendar className="w-6 h-6 text-cyan-400" />
             <span>Campus Event Management</span>
           </h1>
-          <p className="text-xs text-[#94A3B8] mt-1">
-            Create, configure capacity, publish, and oversee hackathons, sports championships, and workshops.
+          <p className="text-xs text-slate-400 mt-1">
+            Create, configure capacity, publish, and oversee concerts, hackathons, sports championships, and workshops.
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="px-4 py-2.5 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] text-white text-xs font-semibold shadow-md transition-all flex items-center gap-2 self-start sm:self-auto"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Create New Event</span>
@@ -221,8 +221,8 @@ const EventManagement = () => {
         <div
           className={`p-4 rounded-xl text-xs flex items-center gap-2 ${
             feedback.type === 'error'
-              ? 'bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444]'
-              : 'bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981]'
+              ? 'bg-rose-500/15 border border-rose-500/30 text-rose-300'
+              : 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400'
           }`}
         >
           {feedback.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
@@ -232,21 +232,21 @@ const EventManagement = () => {
 
       {/* Search Input */}
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter events by title, venue, or category..."
-          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-[#387ED1]"
+          className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
         />
       </div>
 
       {/* Events Table */}
-      <div className="rounded-2xl bg-[#0F172A] border border-[#1E293B] overflow-hidden shadow-lg">
+      <div className="rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#111827] text-[#94A3B8] uppercase text-[10px] tracking-wider border-b border-[#1E293B]">
+            <thead className="bg-[#070512] text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-500/20">
               <tr>
                 <th className="py-3 px-4">Event Title</th>
                 <th className="py-3 px-4">Type / Category</th>
@@ -256,25 +256,25 @@ const EventManagement = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E293B]">
+            <tbody className="divide-y divide-purple-500/15">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
                     Loading events...
                   </td>
                 </tr>
               ) : filteredEvents.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
                     No events matching your search.
                   </td>
                 </tr>
               ) : (
                 filteredEvents.map((evt) => (
-                  <tr key={evt._id} className="hover:bg-[#1E293B]/40 transition-colors">
+                  <tr key={evt._id} className="hover:bg-purple-500/10 transition-colors">
                     <td className="py-3.5 px-4">
                       <p className="font-bold text-white text-sm line-clamp-1">{evt.title}</p>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[11px] text-slate-400">
                         Deadline: {new Date(evt.registrationDeadline).toLocaleDateString()}
                       </p>
                     </td>
@@ -365,49 +365,49 @@ const EventManagement = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-2xl bg-[#0F172A] border border-[#1E293B] rounded-2xl shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
+              className="relative w-full max-w-2xl bg-[#0E0C22] border border-purple-500/30 rounded-[24px] shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
             >
-              <div className="p-5 border-b border-[#1E293B] bg-[#0B0F19] flex items-center justify-between">
+              <div className="p-5 border-b border-purple-500/20 bg-[#161233] flex items-center justify-between">
                 <h3 className="text-base font-bold text-white">
                   {editingEvent ? 'Edit Event Details' : 'Publish New Campus Event'}
                 </h3>
-                <button onClick={() => setModalOpen(false)} className="text-[#64748B] hover:text-white">
+                <button onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 text-xs">
+              <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 text-xs custom-scrollbar">
                 <div>
-                  <label className="block text-[#94A3B8] font-medium mb-1">Event Title</label>
+                  <label className="block text-slate-400 font-medium mb-1">Event Title</label>
                   <input
                     type="text"
                     required
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                     placeholder="e.g. HackNova 2026, Annual Cricket Cup"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#94A3B8] font-medium mb-1">Description</label>
+                  <label className="block text-slate-400 font-medium mb-1">Description</label>
                   <textarea
                     rows={3}
                     required
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Provide details about expectations, prerequisites, and schedules..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[#94A3B8] font-medium mb-1">Category</label>
+                    <label className="block text-slate-400 font-medium mb-1">Category</label>
                     <select
                       value={formData.category}
                       onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
                     >
                       <option value="technical">Technical</option>
                       <option value="cultural">Cultural</option>

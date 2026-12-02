@@ -85,18 +85,18 @@ const NotificationManagement = () => {
       )}
 
       {/* Broadcast Form */}
-      <div className="p-6 rounded-2xl bg-[#0F172A] border border-[#1E293B] shadow-xl max-w-2xl">
+      <div className="p-6 rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 shadow-xl max-w-2xl">
         <form onSubmit={handleSendBroadcast} className="space-y-4 text-xs">
           <div>
-            <label className="block text-[#94A3B8] font-medium mb-1">Target Audience</label>
+            <label className="block text-slate-400 font-medium mb-1">Target Audience</label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, target: 'all' })}
-                className={`p-3 rounded-xl border text-center transition-all ${
+                className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   formData.target === 'all'
-                    ? 'bg-[#387ED1]/20 border-[#387ED1] text-white font-bold'
-                    : 'bg-[#1E293B] border-[#334155] text-[#94A3B8]'
+                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white font-bold border-cyan-400/40 shadow-md'
+                    : 'bg-[#161233] border-purple-500/25 text-slate-400 hover:text-white'
                 }`}
               >
                 All Campus Students
@@ -104,10 +104,10 @@ const NotificationManagement = () => {
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, target: 'event_attendees' })}
-                className={`p-3 rounded-xl border text-center transition-all ${
+                className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   formData.target === 'event_attendees'
-                    ? 'bg-[#387ED1]/20 border-[#387ED1] text-white font-bold'
-                    : 'bg-[#1E293B] border-[#334155] text-[#94A3B8]'
+                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white font-bold border-cyan-400/40 shadow-md'
+                    : 'bg-[#161233] border-purple-500/25 text-slate-400 hover:text-white'
                 }`}
               >
                 Event Confirmed Attendees
@@ -117,11 +117,11 @@ const NotificationManagement = () => {
 
           {formData.target === 'event_attendees' && (
             <div>
-              <label className="block text-[#94A3B8] font-medium mb-1">Select Event</label>
+              <label className="block text-slate-400 font-medium mb-1">Select Event</label>
               <select
                 value={formData.eventId}
                 onChange={(e) => setFormData({ ...formData, eventId: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
               >
                 {events.map((e) => (
                   <option key={e._id} value={e._id}>
@@ -133,11 +133,11 @@ const NotificationManagement = () => {
           )}
 
           <div>
-            <label className="block text-[#94A3B8] font-medium mb-1">Notification Type</label>
+            <label className="block text-slate-400 font-medium mb-1">Notification Type</label>
             <select
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white focus:outline-none focus:border-cyan-400"
             >
               <option value="announcement">Announcement / General Notice</option>
               <option value="reminder">Event Reminder</option>
@@ -146,26 +146,26 @@ const NotificationManagement = () => {
           </div>
 
           <div>
-            <label className="block text-[#94A3B8] font-medium mb-1">Headline Title</label>
+            <label className="block text-slate-400 font-medium mb-1">Headline Title</label>
             <input
               type="text"
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. HackNova Problem Statements Released!"
-              className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
           </div>
 
           <div>
-            <label className="block text-[#94A3B8] font-medium mb-1">Message Content</label>
+            <label className="block text-slate-400 font-medium mb-1">Message Content</label>
             <textarea
               rows={4}
               required
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               placeholder="Type your notice or announcement..."
-              className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#387ED1]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
           </div>
 
@@ -175,18 +175,18 @@ const NotificationManagement = () => {
               id="sendEmailCheck"
               checked={formData.sendAsEmail}
               onChange={(e) => setFormData({ ...formData, sendAsEmail: e.target.checked })}
-              className="rounded bg-[#1E293B] border-[#334155] text-[#387ED1] focus:ring-0"
+              className="rounded bg-[#161233] border-purple-500/30 text-cyan-500 focus:ring-0 accent-[#06B6D4]"
             />
-            <label htmlFor="sendEmailCheck" className="text-xs text-[#94A3B8]">
+            <label htmlFor="sendEmailCheck" className="text-xs text-slate-300 cursor-pointer">
               Dispatch simultaneous email notice via Nodemailer
             </label>
           </div>
 
-          <div className="pt-3 border-t border-[#1E293B]">
+          <div className="pt-3 border-t border-purple-500/20">
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] disabled:opacity-50 text-white font-semibold shadow-md flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white font-bold shadow-md flex items-center gap-2 cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>{loading ? 'Dispatching...' : 'Broadcast Notice'}</span>
