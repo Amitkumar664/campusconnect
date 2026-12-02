@@ -18,12 +18,64 @@ const generateToken = (id, role) => {
 // @access  Public
 const registerUser = async (req, res) => {
   try {
-    const { fullName, email, password, department, studentOrEmployeeId, phone } = req.body;
+    const { fullName, email, password, department, studentOrEmployeeId, phone, role, adminAllotedId, isAdminOrFaculty } = req.body;
 
-    if (!fullName || !email || !password || !department || !studentOrEmployeeId) {
+    const isRegisteringAsAdmin = Boolean(isAdminOrFaculty || role === 'admin');
+
+    if (!fullName || !email || !password || !department || !studentOrEmployeeId || !phone) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields (name, email, password, department, student ID).'
+        message: 'Please provide all required fields (Name, Roll No / ID, Branch, Email, Phone, 4-digit PIN).'
+      });
+    }
+
+    // Name validation: only alphabets and spaces
+    if (!/^[A-Za-z\s]+$/.test(fullName.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Full Name must contain only alphabets (e.g. Amit Kumar).'
+      });
+    }
+
+    // If Admin/Faculty sign up, validate 6-digit Admin Allotted ID
+    if (isRegisteringAsAdmin) {
+      if (!adminAllotedId || !/^\d{6}$/.test(String(adminAllotedId).trim())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please provide a valid 6-digit Admin Allotted ID (e.g. 202601) to sign up as Admin/Faculty.'
+        });
+      }
+    } else {
+      // Roll number validation: exactly 10 digits for student
+      if (!/^\d{10}$/.test(String(studentOrEmployeeId).trim())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Roll No must be exactly 10 numeric digits (e.g. 2315000255).'
+        });
+      }
+    }
+
+    // Email validation: must end with @gmail.com
+    if (!/^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test(email.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email must be a valid Gmail address ending with @gmail.com.'
+      });
+    }
+
+    // Phone validation: exactly 10 digits
+    if (!/^\d{10}$/.test(String(phone).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Mobile Number must be exactly 10 numeric digits (e.g. 7505906002).'
+      });
+    }
+
+    // Password validation: exactly 4-digit numeric PIN
+    if (!/^\d{4}$/.test(String(password).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be a 4-digit numeric PIN (e.g. 1234).'
       });
     }
 
@@ -39,26 +91,29 @@ const registerUser = async (req, res) => {
     if (existingId) {
       return res.status(400).json({
         success: false,
-        message: 'An account with this Student ID already exists.'
+        message: 'An account with this Roll No / Student ID already exists.'
       });
     }
 
-    // Role is strictly student for public registration
+    // Create user with student or admin role
     const user = await User.create({
-      fullName,
-      email: email.toLowerCase(),
-      password,
-      role: 'student',
-      department,
-      studentOrEmployeeId: studentOrEmployeeId.toUpperCase(),
-      phone: phone || ''
+      fullName: fullName.trim(),
+      email: email.toLowerCase().trim(),
+      password: String(password).trim(),
+      role: isRegisteringAsAdmin ? 'admin' : 'student',
+      department: department.trim(),
+      studentOrEmployeeId: String(studentOrEmployeeId).trim(),
+      adminAllotedId: isRegisteringAsAdmin ? String(adminAllotedId).trim() : '',
+      phone: String(phone).trim()
     });
 
     // Dispatch welcome notification
     await createNotification({
       recipientId: user._id,
-      title: 'Welcome to CampusConnect!',
-      message: 'Your student account is active. Explore college hackathons, sports tournaments, and upcoming campus events.',
+      title: isRegisteringAsAdmin ? 'Welcome Admin!' : 'Welcome to CampusConnect!',
+      message: isRegisteringAsAdmin
+        ? 'Your Admin/Faculty account is active. Manage campus events, hackathons, and verify tickets.'
+        : 'Your student account is active. Explore college hackathons, sports tournaments, and upcoming campus events.',
       type: 'system'
     });
 
@@ -91,16 +146,23 @@ const registerUser = async (req, res) => {
 // @access  Public
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, isAdmin } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide email and password.'
+        message: 'Please provide Email/ID and Password.'
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const queryIdentifier = String(email).trim();
+    // Allow login via email OR student/employee Roll No
+    const user = await User.findOne({
+      $or: [
+        { email: queryIdentifier.toLowerCase() },
+        { studentOrEmployeeId: queryIdentifier.toUpperCase() }
+      ]
+    }).select('+password');
 
     if (!user) {
       return res.status(401).json({
@@ -113,6 +175,14 @@ const loginUser = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: 'Account is deactivated. Contact campus administration.'
+      });
+    }
+
+    // If "Login as Admin/Faculty" is checked, verify admin role
+    if (isAdmin && user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'This account does not have Admin or Faculty privileges. Uncheck the box to log in as a Student.'
       });
     }
 
@@ -192,10 +262,21 @@ const updateProfile = async (req, res) => {
 
     const { fullName, phone, avatarUrl, department } = req.body;
 
-    if (fullName) user.fullName = fullName;
-    if (phone !== undefined) user.phone = phone;
-    if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
-    if (department) user.department = department;
+    if (user.role === 'admin') {
+      if (fullName) user.fullName = fullName;
+      if (phone !== undefined) user.phone = phone;
+      if (department) user.department = department;
+      if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
+    } else {
+      // Students are only permitted to update their profile photo
+      if (avatarUrl === undefined) {
+        return res.status(403).json({
+          success: false,
+          message: 'Students can only update their profile photo. Contact an Administrator to change account details.'
+        });
+      }
+      user.avatarUrl = avatarUrl;
+    }
 
     const updatedUser = await user.save();
 

@@ -36,12 +36,12 @@ const NotificationDropdown = () => {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2.5 rounded-xl text-[#9E98AE] hover:text-white hover:bg-white/5 border border-[#262135] bg-[#13111C] transition-all focus:outline-none cursor-pointer shadow-inner"
+        className="relative p-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 border border-purple-500/25 bg-[#161233]/90 transition-all focus:outline-none cursor-pointer shadow-inner"
         aria-label="Notifications"
       >
-        <Bell className="w-4.5 h-4.5" />
+        <Bell className="w-4.5 h-4.5 text-cyan-400" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#7C3AED] text-[10px] font-bold text-white shadow-[0_0_10px_rgba(124,58,237,0.7)] animate-pulse">
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-[10px] font-bold text-white shadow-[0_0_10px_rgba(6,182,212,0.7)] animate-pulse">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -54,15 +54,15 @@ const NotificationDropdown = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#0D0C15] border border-[#262135] shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-white/10 z-50 overflow-hidden"
+            className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-[#0E0C22] border border-purple-500/30 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-purple-500/20 z-50 overflow-hidden"
           >
-            <div className="p-4 border-b border-[#262135] flex items-center justify-between bg-[#13111C]">
+            <div className="p-4 border-b border-purple-500/20 flex items-center justify-between bg-[#161233]">
               <div className="flex items-center gap-2">
                 <h4 className="font-display font-semibold text-sm text-white">
                   Notifications
                 </h4>
                 {unreadCount > 0 && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#7C3AED]/20 border border-[#7C3AED]/40 text-[#C4B5FD] font-mono font-semibold">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-400/40 text-cyan-300 font-mono font-semibold">
                     {unreadCount} new
                   </span>
                 )}
@@ -70,17 +70,17 @@ const NotificationDropdown = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="text-xs text-[#A78BFA] hover:text-white transition-colors flex items-center gap-1 font-medium cursor-pointer"
+                  className="text-xs text-purple-300 hover:text-white transition-colors flex items-center gap-1 font-medium cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" /> Mark all read
                 </button>
               )}
             </div>
 
-            <div className="max-h-[380px] overflow-y-auto divide-y divide-[#262135]">
+            <div className="max-h-[380px] overflow-y-auto divide-y divide-purple-500/15">
               {notifications.length === 0 ? (
-                <div className="py-10 text-center text-xs text-[#716B82] flex flex-col items-center justify-center gap-2">
-                  <Sparkles className="w-8 h-8 text-[#37304E]" />
+                <div className="py-10 text-center text-xs text-slate-500 flex flex-col items-center justify-center gap-2">
+                  <Sparkles className="w-8 h-8 text-purple-500/30" />
                   <span>No notifications right now</span>
                 </div>
               ) : (
@@ -89,14 +89,14 @@ const NotificationDropdown = () => {
                     key={n._id}
                     onClick={() => handleNotificationClick(n)}
                     className={`p-4 transition-colors cursor-pointer hover:bg-white/5 flex gap-3 ${
-                      !n.isRead ? 'bg-[#7C3AED]/10' : ''
+                      !n.isRead ? 'bg-purple-500/10' : ''
                     }`}
                   >
                     <div className="flex-shrink-0 mt-1">
                       <div
                         className={`w-2 h-2 rounded-full ${
                           !n.isRead
-                            ? 'bg-[#7C3AED] ring-4 ring-[#7C3AED]/20 shadow-[0_0_8px_rgba(124,58,237,0.7)]'
+                            ? 'bg-cyan-400 ring-4 ring-cyan-400/20 shadow-[0_0_8px_rgba(6,182,212,0.7)]'
                             : 'bg-transparent'
                         }`}
                       />

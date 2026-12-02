@@ -118,7 +118,7 @@ const SportsManagement = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold text-white tracking-tight flex items-center gap-2.5">
-            <Trophy className="w-6 h-6 text-[#F59E0B]" />
+            <Trophy className="w-6 h-6 text-amber-400" />
             <span>Athletics & Sports Championship Desk</span>
           </h1>
           <p className="text-xs text-[#94A3B8] mt-1">
@@ -130,7 +130,7 @@ const SportsManagement = () => {
           <select
             value={selectedEventId}
             onChange={(e) => handleSelectEvent(e.target.value)}
-            className="px-4 py-2 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs font-semibold text-white focus:outline-none focus:border-[#387ED1]"
+            className="px-4 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-xs font-semibold text-white focus:outline-none focus:border-amber-400"
           >
             {sportsEvents.map((s) => (
               <option key={s._id} value={s._id}>
@@ -141,7 +141,7 @@ const SportsManagement = () => {
 
           <button
             onClick={() => setShowAddMatch(true)}
-            className="px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-black text-xs font-bold uppercase tracking-wider shadow-md transition-all flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span>Add Fixture</span>
@@ -150,38 +150,38 @@ const SportsManagement = () => {
       </div>
 
       {message && (
-        <div className="p-4 rounded-xl bg-[#10B981]/20 border border-[#10B981]/30 text-xs text-[#10B981] flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-400 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           <span>{message}</span>
         </div>
       )}
 
       {/* Match Fixtures List */}
-      <div className="rounded-2xl bg-[#0F172A] border border-[#1E293B] overflow-hidden shadow-lg">
-        <div className="p-4 border-b border-[#1E293B] bg-[#0B0F19] flex items-center justify-between">
+      <div className="rounded-2xl bg-[#0E0C22]/90 border border-purple-500/20 overflow-hidden shadow-xl backdrop-blur-xl">
+        <div className="p-4 border-b border-purple-500/20 bg-[#070512] flex items-center justify-between">
           <h3 className="text-sm font-bold text-white">
             {selectedEvent?.title} • Match Brackets ({selectedEvent?.matchSchedule?.length || 0})
           </h3>
-          <span className="text-xs text-[#F59E0B] font-semibold">{selectedEvent?.sportType}</span>
+          <span className="text-xs text-amber-400 font-semibold">{selectedEvent?.sportType}</span>
         </div>
 
-        <div className="divide-y divide-[#1E293B]">
+        <div className="divide-y divide-purple-500/15">
           {selectedEvent?.matchSchedule?.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#64748B]">
+            <div className="py-12 text-center text-xs text-[#94A3B8]">
               No match fixtures scheduled yet. Click "Add Fixture" to create one.
             </div>
           ) : (
             selectedEvent?.matchSchedule?.map((match, idx) => (
-              <div key={idx} className="p-4 hover:bg-[#1E293B]/30 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+              <div key={idx} className="p-4 hover:bg-[#161233]/40 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white">{match.round}</span>
-                    <span className="text-[#64748B]">•</span>
+                    <span className="text-purple-400/50">•</span>
                     <span className="text-[#94A3B8]">{match.matchTime} ({match.courtOrField})</span>
                   </div>
                   <div className="flex items-center gap-3 text-sm font-bold mt-1 text-white">
                     <span>{match.team1}</span>
-                    <span className="text-[#64748B] text-xs font-normal">vs</span>
+                    <span className="text-purple-400/60 text-xs font-normal">vs</span>
                     <span>{match.team2}</span>
                   </div>
                 </div>
@@ -193,13 +193,13 @@ const SportsManagement = () => {
                     defaultValue={match.score}
                     placeholder="Enter score e.g. 3-1, 120/4"
                     onBlur={(e) => handleUpdateMatchScore(idx, { ...match, score: e.target.value })}
-                    className="px-3 py-1.5 rounded-lg bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B] font-mono text-xs w-40"
+                    className="px-3 py-1.5 rounded-lg bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400 font-mono text-xs w-40"
                   />
 
                   <select
                     defaultValue={match.winner || ''}
                     onChange={(e) => handleUpdateMatchScore(idx, { ...match, winner: e.target.value, status: e.target.value ? 'completed' : 'scheduled' })}
-                    className="px-3 py-1.5 rounded-lg bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B] text-xs"
+                    className="px-3 py-1.5 rounded-lg bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400 text-xs"
                   >
                     <option value="">Winner (TBD)</option>
                     <option value={match.team1}>{match.team1}</option>
@@ -209,8 +209,8 @@ const SportsManagement = () => {
                   <span
                     className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase ${
                       match.status === 'completed'
-                        ? 'bg-[#10B981]/20 text-[#10B981]'
-                        : 'bg-[#1E293B] text-[#94A3B8]'
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25'
+                        : 'bg-[#161233] text-[#94A3B8] border border-purple-500/20'
                     }`}
                   >
                     {match.status}
@@ -224,11 +224,11 @@ const SportsManagement = () => {
 
       {/* Add Match Modal */}
       {showAddMatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md rounded-2xl bg-[#0F172A] border border-[#1E293B] p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl bg-[#0E0C22] border border-purple-500/30 p-6 shadow-2xl space-y-4"
           >
             <h3 className="text-base font-bold text-white">Add Tournament Match Fixture</h3>
 
@@ -241,7 +241,7 @@ const SportsManagement = () => {
                   value={matchData.round}
                   onChange={(e) => setMatchData({ ...matchData, round: e.target.value })}
                   placeholder="e.g. Quarterfinal 1, Semifinal, Grand Final"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B]"
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
 
@@ -254,7 +254,7 @@ const SportsManagement = () => {
                     value={matchData.team1}
                     onChange={(e) => setMatchData({ ...matchData, team1: e.target.value })}
                     placeholder="e.g. CSE Strikers"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
                 <div>
@@ -265,7 +265,7 @@ const SportsManagement = () => {
                     value={matchData.team2}
                     onChange={(e) => setMatchData({ ...matchData, team2: e.target.value })}
                     placeholder="e.g. ECE Dynamos"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
               </div>
@@ -279,7 +279,7 @@ const SportsManagement = () => {
                     value={matchData.matchTime}
                     onChange={(e) => setMatchData({ ...matchData, matchTime: e.target.value })}
                     placeholder="e.g. 10:00 AM"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
                 <div>
@@ -290,7 +290,7 @@ const SportsManagement = () => {
                     value={matchData.courtOrField}
                     onChange={(e) => setMatchData({ ...matchData, courtOrField: e.target.value })}
                     placeholder="e.g. Pavilion Pitch A"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#1E293B] border border-[#334155] text-white focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#161233] border border-purple-500/30 text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
               </div>
@@ -299,14 +299,14 @@ const SportsManagement = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddMatch(false)}
-                  className="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-[#161233] hover:bg-[#1F1944] text-white font-semibold border border-purple-500/20"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-black font-bold uppercase tracking-wider shadow-md"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20"
                 >
                   {saving ? 'Adding...' : 'Save Fixture'}
                 </button>

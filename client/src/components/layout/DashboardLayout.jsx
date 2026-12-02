@@ -22,10 +22,11 @@ const DashboardLayout = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#08070D] text-[#ECE8F5] flex relative overflow-hidden mesh-bg">
-      {/* Ambient atmospheric violet glows */}
-      <div className="fixed -top-40 left-1/4 w-[650px] h-[450px] bg-[#7C3AED]/[0.08] rounded-full blur-[160px] pointer-events-none" />
-      <div className="fixed -bottom-40 right-10 w-[550px] h-[450px] bg-[#8B5CF6]/[0.06] rounded-full blur-[170px] pointer-events-none" />
+    <div className="min-h-screen bg-[#070512] text-[#F8FAFC] flex relative overflow-hidden font-sans">
+      {/* Ambient atmospheric cyan & violet glows matching auth/landing pages */}
+      <div className="fixed top-0 -left-20 w-[550px] h-[550px] bg-[#06B6D4]/[0.06] rounded-full blur-[160px] pointer-events-none" />
+      <div className="fixed bottom-0 -right-20 w-[600px] h-[600px] bg-[#8B5CF6]/[0.08] rounded-full blur-[180px] pointer-events-none" />
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-[#6366F1]/[0.04] rounded-full blur-[200px] pointer-events-none" />
 
       {/* Sidebar Navigation */}
       <Sidebar
