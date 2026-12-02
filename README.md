@@ -12,7 +12,7 @@
 - **QR-Coded Digital Passes**: Automatically generates unique booking IDs, ticket codes, and scannable QR passes (`qrcode`) accessible in **My Digital Tickets** (`/student/my-tickets`) and **My Bookings** (`/student/my-bookings`).
 
 ### 2. 🏆 Dedicated Student Hubs (`/student/*`)
-- **Student Dashboard (`/student/dashboard`)**: Personalized overview of upcoming digital passes, active hackathons, and sports tournaments.
+- **Student Dashboard (`/student/dashboard`)**: Personalized overview of upcoming digital passes, active hackathons, sports tournaments and other activities.
 - **Event Browse (`/student/events`)**: Search, filter, register, and manage upcoming campus events.
 - **Hackathon Hub (`/student/hackathons`)**: Create or join hackathon teams using team invite codes and submit hackathon projects.
 - **Sports Hub (`/student/sports`)**: Register for inter-college sports tournaments and manage team rosters.
@@ -31,9 +31,10 @@
 - **Broadcasts & Notices (`/admin/notifications`)**: Dispatch campus-wide or role-targeted notifications.
 
 ### 4. 🔐 Authentication, Role-Based Access Control & Notifications
-- **Strict Dual-Role Model**: Supports **`student`** and **`admin`** roles protected by JWT authentication, `bcryptjs` password hashing, and route guards (`ProtectedRoute`).
-- **Landing Showcase (`/`)**: Interactive festival/conference-inspired landing page with live countdown timer, schedule tabs, ticket pass previews, and direct portal navigation.
-- **1-Click Demo Login (`/login`)**: Fast-fill buttons for **Student Demo** and **Admin Demo** alongside standard login and student registration (`/register`).
+- **Strict Dual-Role Model**: Supports **`student`** and **`admin`** roles protected by JWT (`sessionStorage`-scoped) authentication, `bcryptjs` password hashing, and route guards (`ProtectedRoute`).
+- **Landing Showcase (`/`)**: Dark cyber concert event discovery page featuring live search, category pills, custom date filters (`All Dates`, `Today`, `This Weekend`, `Next 7 Days`, `This Month`), ticket pass filters (`All Tickets`, `Free Student Passes`, `Paid Events`), and direct portal routing.
+- **Role-Aware Sign In & Sign Up (`/login`, `/register`)**: Login via Email or Roll No/Employee ID with Admin/Faculty portal toggle, plus registration with custom branch selection, 10-digit Roll No validation (Students), and 6-digit Admin Allotted ID verification (Admins).
+- **Profile & Photo Settings (`/profile`)**: Students can upload, change, or remove their profile photo while academic identity details remain Admin-managed; Admins can edit full profile and directory records.
 - **In-App Notification Center**: Header dropdown with unread badge count, individual read markers, and "mark all read" support.
 
 ---
@@ -103,9 +104,10 @@ Create `server/.env` based on `server/.env.example` (configuring `PORT=5000`, `M
 ```bash
 cd server
 npm install
-npm run seed     # Seeds admin, students, events, teams, bookings, QR passes & notifications
-npm run dev      # Starts backend API with file watching on http://localhost:5000
-# or: npm start  # Starts backend API via node server.js
+npm run seed      # Seeds admin, students, events, teams, bookings, QR passes & notifications
+npm run view-data # Inspects MongoDB collections (users, events, bookings) in terminal
+npm run dev       # Starts backend API with file watching on http://localhost:5000
+# or: npm start   # Starts backend API via node server.js
 ```
 
 ### 3. Start Frontend Client
@@ -175,8 +177,9 @@ Additional client scripts:
 
 ## 🏆 Demonstration Checklist
 
-- [x] **Authentication & RBAC**: Student and Admin roles with JWT + `bcryptjs` password hashing.
-- [x] **1-Click Demo Login**: Student and Admin quick-fill buttons on `/login`.
+- [x] **Authentication & RBAC**: Student and Admin roles with JWT + `bcryptjs` password hashing and session isolation.
+- [x] **Event Discovery & Search**: Dark cyber landing showcase with keyword search, custom date filters, and ticket pass filters.
+- [x] **Profile & Admin Controls**: Student photo-only profile customization with Admin-managed identity details via User Directory.
 - [x] **Event Ticketing & QR Passes**: Capacity-safe booking, duplicate prevention, and QR pass generation.
 - [x] **Hackathon & Sports Hubs**: Team creation, invite codes, roster tracking, and project submissions.
 - [x] **Door Check-In Desk**: Admin QR/ticket verification, undo check-in, and live door list filtering.
