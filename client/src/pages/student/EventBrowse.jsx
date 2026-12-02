@@ -20,16 +20,17 @@ import { eventAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 const CATEGORIES = [
-  { id: 'all', label: 'All Categories' },
-  { id: 'technical', label: 'Technical' },
-  { id: 'cultural', label: 'Cultural' },
-  { id: 'workshop', label: 'Workshops' },
-  { id: 'seminar', label: 'Seminars' },
-  { id: 'guest_lecture', label: 'Guest Lectures' },
-  { id: 'competition', label: 'Competitions' },
-  { id: 'festival', label: 'Festivals' },
-  { id: 'hackathon', label: 'Hackathons' },
-  { id: 'sports', label: 'Sports' }
+  { id: 'all', label: 'All Events' },
+  { id: 'music', label: '🎵 Music' },
+  { id: 'dance', label: '💃 Dance' },
+  { id: 'poetry', label: '✍️ Poetry' },
+  { id: 'drama', label: '🎭 Stage Drama' },
+  { id: 'cinema', label: '🎬 Cinema' },
+  { id: 'photography', label: '📸 Photography' },
+  { id: 'hackathon', label: '💻 Hackathons' },
+  { id: 'sports', label: '🏆 Sports' },
+  { id: 'workshop', label: '🛠️ Workshops' },
+  { id: 'technical', label: '⚡ Technical' }
 ];
 
 const EventBrowse = () => {
@@ -111,31 +112,31 @@ const EventBrowse = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold text-white tracking-tight flex items-center gap-2">
-            <span>Explore College Events</span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#387ED1]/20 text-[#60A5FA] border border-[#387ED1]/30">
+            <span>Events</span>
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 font-mono">
               {sortedEvents.length} Available
             </span>
           </h1>
-          <p className="text-xs text-[#94A3B8] mt-1">
-            Browse hackathons, technical symposia, sports tournaments and digital passes across the campus.
+          <p className="text-xs text-slate-400 mt-1">
+            Browse concerts, hackathons, technical symposia, sports tournaments and digital passes across the campus.
           </p>
         </div>
 
         {/* Search bar */}
         <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-md w-full">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by event title, venue, or keywords..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-[#387ED1]"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#161233]/90 border border-purple-500/25 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition-all"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2.5 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] text-white text-xs font-semibold shadow-sm transition-all"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] text-white text-xs font-bold shadow-md transition-all cursor-pointer"
           >
             Search
           </button>
@@ -149,10 +150,10 @@ const EventBrowse = () => {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-[#387ED1] text-white shadow-sm font-semibold'
-                  : 'bg-[#0F172A] border border-[#1E293B] text-[#94A3B8] hover:text-white hover:bg-[#1E293B]'
+                  ? 'bg-gradient-to-r from-[#7C3AED] via-[#6366F1] to-[#06B6D4] text-white shadow-md font-bold'
+                  : 'bg-[#161233]/80 border border-purple-500/25 text-slate-300 hover:text-white hover:bg-[#1E1945]'
               }`}
             >
               {cat.label}
@@ -162,11 +163,11 @@ const EventBrowse = () => {
 
         {/* Sort dropdown */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[#64748B]">Sort:</span>
+          <span className="text-xs text-slate-400">Sort:</span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs text-white focus:outline-none focus:border-[#387ED1]"
+            className="px-3 py-1.5 rounded-xl bg-[#161233]/90 border border-purple-500/25 text-xs text-white focus:outline-none focus:border-cyan-400"
           >
             <option value="date">Upcoming Date</option>
             <option value="popular">Most Popular</option>
@@ -176,15 +177,15 @@ const EventBrowse = () => {
 
       {/* Events Grid */}
       {loading ? (
-        <div className="py-20 text-center text-sm text-[#94A3B8]">
-          <div className="w-8 h-8 border-2 border-[#387ED1] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="py-20 text-center text-sm text-slate-400">
+          <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           Loading campus events...
         </div>
       ) : sortedEvents.length === 0 ? (
-        <div className="py-20 text-center rounded-2xl bg-[#0F172A] border border-[#1E293B]">
-          <Calendar className="w-10 h-10 text-[#64748B] mx-auto mb-3 opacity-50" />
+        <div className="py-20 text-center rounded-2xl bg-[#0E0C22]/90 border border-purple-500/20">
+          <Calendar className="w-10 h-10 text-purple-400/40 mx-auto mb-3 opacity-50" />
           <h3 className="text-base font-bold text-white">No events found</h3>
-          <p className="text-xs text-[#94A3B8] mt-1 max-w-sm mx-auto">
+          <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
             Try adjusting your search criteria or category filter to discover other scheduled campus events.
           </p>
         </div>
@@ -198,10 +199,10 @@ const EventBrowse = () => {
             return (
               <div
                 key={event._id}
-                className="rounded-2xl bg-[#0F172A] border border-[#1E293B] overflow-hidden hover:border-[#387ED1]/50 transition-all shadow-md hover:shadow-xl flex flex-col group"
+                className="rounded-2xl bg-[#0E0C22]/90 border border-purple-500/20 overflow-hidden hover:border-purple-500/40 transition-all shadow-md hover:shadow-[0_0_25px_rgba(124,58,237,0.15)] flex flex-col group"
               >
                 {/* Event Image Banner */}
-                <div className="h-44 relative bg-[#1E293B] overflow-hidden">
+                <div className="h-44 relative bg-[#161233] overflow-hidden">
                   <img
                     src={event.bannerUrl || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=600&q=80'}
                     alt={event.title}
@@ -209,22 +210,22 @@ const EventBrowse = () => {
                   />
                   {/* Category & Status badges */}
                   <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/70 backdrop-blur-md text-white border border-white/10">
+                    <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/70 backdrop-blur-md text-white border border-purple-500/30">
                       {event.category}
                     </span>
                     {event.status === 'filling_fast' && (
-                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#F59E0B]/90 text-white shadow-sm">
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/90 text-white shadow-sm">
                         Filling Fast
                       </span>
                     )}
                     {isFull && (
-                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#EF4444]/90 text-white">
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-500/90 text-white">
                         Sold Out
                       </span>
                     )}
                   </div>
 
-                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-black/80 backdrop-blur-md text-white border border-white/10">
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg text-xs font-bold bg-black/80 backdrop-blur-md text-cyan-300 border border-cyan-400/30">
                     {event.ticketPrice > 0 ? `₹${event.ticketPrice}` : 'Free Ticket'}
                   </div>
                 </div>
@@ -232,18 +233,18 @@ const EventBrowse = () => {
                 {/* Event Content */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <div>
-                    <h3 className="text-base font-bold text-white group-hover:text-[#387ED1] transition-colors line-clamp-1">
+                    <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors line-clamp-1">
                       {event.title}
                     </h3>
-                    <p className="text-xs text-[#94A3B8] mt-1.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
                       {event.description}
                     </p>
 
                     {/* Metadata details */}
-                    <div className="mt-4 space-y-2 text-xs text-[#64748B]">
+                    <div className="mt-4 space-y-2 text-xs text-slate-400">
                       <div className="flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5 text-[#387ED1]" />
-                        <span className="text-[#94A3B8]">
+                        <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                        <span className="text-slate-300">
                           {new Date(event.eventDate).toLocaleDateString('en-US', {
                             weekday: 'short',
                             month: 'short',
@@ -254,28 +255,28 @@ const EventBrowse = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         {event.isVirtual ? (
-                          <Video className="w-3.5 h-3.5 text-[#10B981]" />
+                          <Video className="w-3.5 h-3.5 text-emerald-400" />
                         ) : (
-                          <MapPin className="w-3.5 h-3.5 text-[#387ED1]" />
+                          <MapPin className="w-3.5 h-3.5 text-cyan-400" />
                         )}
-                        <span className="text-[#94A3B8] truncate">{event.venue}</span>
+                        <span className="text-slate-300 truncate">{event.venue}</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Capacity progress & Registration action */}
-                  <div className="pt-3 border-t border-[#1E293B] space-y-3">
+                  <div className="pt-3 border-t border-purple-500/15 space-y-3">
                     <div>
                       <div className="flex justify-between text-[11px] mb-1">
-                        <span className="text-[#64748B]">Ticket Availability</span>
+                        <span className="text-slate-400">Ticket Availability</span>
                         <span className="font-semibold text-white">
                           {event.capacity - (event.registeredCount || 0)} seats left
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#1E293B] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-[#161233] overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
-                            fillRatio >= 0.9 ? 'bg-[#EF4444]' : fillRatio >= 0.7 ? 'bg-[#F59E0B]' : 'bg-[#10B981]'
+                            fillRatio >= 0.9 ? 'bg-rose-500' : fillRatio >= 0.7 ? 'bg-amber-400' : 'bg-emerald-400'
                           }`}
                           style={{ width: `${Math.min(100, Math.round(fillRatio * 100))}%` }}
                         />
@@ -288,12 +289,12 @@ const EventBrowse = () => {
                         setBookingResult(null);
                         setErrorMsg('');
                       }}
-                      className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                      className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                         event.isRegistered
-                          ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 hover:bg-[#10B981]/25'
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25'
                           : isFull
-                          ? 'bg-[#1E293B] text-[#64748B] hover:bg-[#334155]/50'
-                          : 'bg-[#387ED1] hover:bg-[#2563EB] text-white shadow-[0_4px_14px_rgba(56,126,209,0.35)]'
+                          ? 'bg-[#161233] text-slate-500 hover:bg-[#1E1945]'
+                          : 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] text-white shadow-[0_0_15px_rgba(6,182,212,0.3)]'
                       }`}
                     >
                       {event.isRegistered ? (
@@ -334,10 +335,10 @@ const EventBrowse = () => {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-[#0F172A] border border-[#1E293B] rounded-2xl shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
+              className="relative w-full max-w-2xl bg-[#0E0C22] border border-purple-500/30 rounded-[24px] shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col"
             >
               {/* Modal Banner */}
-              <div className="h-48 relative bg-[#1E293B] flex-shrink-0">
+              <div className="h-48 relative bg-[#161233] flex-shrink-0">
                 <img
                   src={selectedEvent.bannerUrl || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1000&q=80'}
                   alt={selectedEvent.title}
@@ -345,47 +346,47 @@ const EventBrowse = () => {
                 />
                 <button
                   onClick={() => setSelectedEvent(null)}
-                  className="absolute top-4 right-4 p-2 rounded-xl bg-black/60 text-white hover:bg-black/90 transition-colors"
+                  className="absolute top-4 right-4 p-2 rounded-xl bg-black/60 text-white hover:bg-black/90 transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
                 <div className="absolute bottom-4 left-4 flex gap-2">
-                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-[#387ED1] text-white">
+                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-sm">
                     {selectedEvent.category}
                   </span>
-                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-black/70 text-white">
+                  <span className="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-black/70 text-cyan-300 border border-cyan-400/30">
                     {selectedEvent.ticketPrice > 0 ? `₹${selectedEvent.ticketPrice}` : 'Free Entry'}
                   </span>
                 </div>
               </div>
 
               {/* Modal Body */}
-              <div className="p-6 overflow-y-auto space-y-5 flex-1">
+              <div className="p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar">
                 <div>
                   <h2 className="text-xl font-bold text-white">{selectedEvent.title}</h2>
-                  <p className="text-xs text-[#94A3B8] mt-2 leading-relaxed">
+                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                     {selectedEvent.description}
                   </p>
                 </div>
 
                 {/* Event Highlights */}
-                <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-[#1E293B]/50 border border-[#334155]/50 text-xs">
+                <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-[#161233]/80 border border-purple-500/20 text-xs">
                   <div>
-                    <span className="text-[#64748B]">Date & Time</span>
+                    <span className="text-slate-400">Date & Time</span>
                     <p className="font-semibold text-white mt-0.5">
                       {new Date(selectedEvent.eventDate).toLocaleDateString()} ({selectedEvent.startTime} - {selectedEvent.endTime})
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#64748B]">Venue</span>
+                    <span className="text-slate-400">Venue</span>
                     <p className="font-semibold text-white mt-0.5 truncate">{selectedEvent.venue}</p>
                   </div>
                   <div>
-                    <span className="text-[#64748B]">Organizer</span>
+                    <span className="text-slate-400">Organizer</span>
                     <p className="font-semibold text-white mt-0.5">{selectedEvent.organizerName || 'University Board'}</p>
                   </div>
                   <div>
-                    <span className="text-[#64748B]">Registration Deadline</span>
+                    <span className="text-slate-400">Registration Deadline</span>
                     <p className="font-semibold text-white mt-0.5">
                       {new Date(selectedEvent.registrationDeadline).toLocaleDateString()}
                     </p>
@@ -394,9 +395,9 @@ const EventBrowse = () => {
 
                 {/* If hackathon, show problem statement and prizes */}
                 {selectedEvent.eventType === 'hackathon' && selectedEvent.problemStatement && (
-                  <div className="p-4 rounded-xl bg-[#387ED1]/10 border border-[#387ED1]/30 space-y-2">
-                    <h4 className="text-xs font-bold uppercase text-[#60A5FA]">Hackathon Tracks & Problem Statement</h4>
-                    <p className="text-xs text-[#CBD5E1] whitespace-pre-line leading-relaxed">
+                  <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30 space-y-2">
+                    <h4 className="text-xs font-bold uppercase text-cyan-300">Hackathon Tracks & Problem Statement</h4>
+                    <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">
                       {selectedEvent.problemStatement}
                     </p>
                   </div>
@@ -407,19 +408,19 @@ const EventBrowse = () => {
                   <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="p-5 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-center space-y-3"
+                    className="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-3"
                   >
-                    <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
+                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
                     <h4 className="text-base font-bold text-white">Ticket Confirmed!</h4>
-                    <p className="text-xs text-[#94A3B8]">
-                      Your digital pass code is <span className="font-mono font-bold text-[#60A5FA]">{bookingResult.ticketCode}</span>
+                    <p className="text-xs text-slate-300">
+                      Your digital pass code is <span className="font-mono font-bold text-cyan-300">{bookingResult.ticketCode}</span>
                     </p>
                     {bookingResult.qrCode && (
                       <div className="p-3 bg-white rounded-xl inline-block shadow-md">
                         <img src={bookingResult.qrCode} alt="Ticket QR" className="w-36 h-36 mx-auto" />
                       </div>
                     )}
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-slate-400">
                       A confirmation email was dispatched. View this anytime in "My Digital Tickets".
                     </p>
                   </motion.div>
@@ -427,7 +428,7 @@ const EventBrowse = () => {
 
                 {/* Error message if booking fails */}
                 {errorMsg && (
-                  <div className="p-3.5 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/30 text-xs text-[#EF4444] flex items-center gap-2">
+                  <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />
                     <span>{errorMsg}</span>
                   </div>
@@ -435,15 +436,15 @@ const EventBrowse = () => {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 border-t border-[#1E293B] bg-[#0B0F19] flex items-center justify-between">
-                <div className="text-xs text-[#64748B]">
+              <div className="p-4 border-t border-purple-500/20 bg-[#070512] flex items-center justify-between">
+                <div className="text-xs text-slate-400">
                   Capacity: <span className="font-semibold text-white">{selectedEvent.registeredCount}</span> / {selectedEvent.capacity} booked
                 </div>
 
                 <div className="flex gap-2">
                   <button
                     onClick={() => setSelectedEvent(null)}
-                    className="px-4 py-2 rounded-xl bg-[#1E293B] hover:bg-[#334155] text-white text-xs font-semibold"
+                    className="px-4 py-2 rounded-xl bg-[#161233] hover:bg-[#1E1945] text-white text-xs font-semibold border border-purple-500/20 cursor-pointer"
                   >
                     Close
                   </button>
@@ -451,7 +452,7 @@ const EventBrowse = () => {
                     <button
                       onClick={() => handleBookTicket(selectedEvent)}
                       disabled={bookingLoading || selectedEvent.registeredCount >= selectedEvent.capacity}
-                      className="px-5 py-2 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold shadow-md flex items-center gap-2"
+                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white text-xs font-bold shadow-md flex items-center gap-2 cursor-pointer"
                     >
                       {bookingLoading ? (
                         <>

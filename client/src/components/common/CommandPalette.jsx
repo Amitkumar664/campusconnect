@@ -210,11 +210,11 @@ const CommandPalette = ({ isOpen, onClose }) => {
           initial={{ opacity: 0, scale: 0.95, y: -20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
-          className="relative w-full max-w-xl bg-[#0F172A] border border-[#1E293B] rounded-2xl shadow-2xl overflow-hidden z-10"
+          className="relative w-full max-w-xl bg-[#0E0C22] border border-purple-500/30 rounded-2xl shadow-2xl overflow-hidden z-10 backdrop-blur-xl"
         >
           {/* Search Input Bar */}
-          <div className="flex items-center px-4 py-3.5 border-b border-[#1E293B]">
-            <Search className="w-5 h-5 text-[#387ED1] mr-3" />
+          <div className="flex items-center px-4 py-3.5 border-b border-purple-500/20">
+            <Search className="w-5 h-5 text-cyan-400 mr-3" />
             <input
               ref={inputRef}
               type="text"
@@ -225,9 +225,9 @@ const CommandPalette = ({ isOpen, onClose }) => {
               }}
               onKeyDown={handleKeyDown}
               placeholder="Search actions, events, tickets, analytics..."
-              className="w-full bg-transparent text-sm text-white placeholder-[#64748B] focus:outline-none"
+              className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
             />
-            <span className="text-[11px] font-mono text-[#64748B] bg-[#1E293B] px-2 py-0.5 rounded border border-[#334155]">
+            <span className="text-[11px] font-mono text-purple-300 bg-[#161233] px-2 py-0.5 rounded border border-purple-500/30">
               ESC
             </span>
           </div>
@@ -235,7 +235,7 @@ const CommandPalette = ({ isOpen, onClose }) => {
           {/* Results List */}
           <div className="max-h-80 overflow-y-auto p-2 space-y-1">
             {filteredCommands.length === 0 ? (
-              <div className="py-8 text-center text-sm text-[#64748B]">
+              <div className="py-8 text-center text-sm text-slate-500">
                 No matching results found for "{query}"
               </div>
             ) : (
@@ -250,19 +250,19 @@ const CommandPalette = ({ isOpen, onClose }) => {
                       onClose();
                     }}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-sm transition-all ${
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left text-sm transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#387ED1] text-white shadow-md'
-                        : 'text-[#94A3B8] hover:bg-[#1E293B] hover:text-white'
+                        ? 'bg-gradient-to-r from-[#7C3AED] via-[#6366F1] to-[#06B6D4] text-white shadow-lg shadow-purple-500/25'
+                        : 'text-slate-300 hover:bg-[#161233] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-[#64748B]'}`} />
+                      <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-purple-400'}`} />
                       <span className="font-medium">{command.title}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-[#1E293B] text-[#64748B]'
+                        isSelected ? 'bg-white/20 text-white' : 'bg-[#161233] text-purple-300 border border-purple-500/20'
                       }`}>
                         {command.category}
                       </span>

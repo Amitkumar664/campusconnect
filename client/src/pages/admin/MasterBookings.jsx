@@ -82,7 +82,7 @@ const MasterBookings = () => {
         <button
           onClick={handleExportCSV}
           disabled={exporting}
-          className="px-4 py-2.5 rounded-xl bg-[#387ED1] hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold shadow-md transition-all flex items-center gap-2 self-start sm:self-auto"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#7C3AED] via-[#4F46E5] to-[#06B6D4] hover:from-[#6D28D9] hover:to-[#0891B2] disabled:opacity-50 text-white text-xs font-bold shadow-md transition-all flex items-center gap-2 self-start sm:self-auto cursor-pointer"
         >
           <Download className="w-4 h-4" />
           <span>{exporting ? 'Exporting...' : 'Export to CSV'}</span>
@@ -92,17 +92,17 @@ const MasterBookings = () => {
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <form onSubmit={handleSearchSubmit} className="relative max-w-md w-full">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by ticket code, student name, or ID..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#0F172A] border border-[#1E293B] text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-[#387ED1]"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[#161233] border border-purple-500/25 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
           />
         </form>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0F172A] border border-[#1E293B]">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#161233] border border-purple-500/25">
           {[
             { id: 'all', label: 'All' },
             { id: 'confirmed', label: 'Confirmed' },
@@ -112,10 +112,10 @@ const MasterBookings = () => {
             <button
               key={tab.id}
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 statusFilter === tab.id
-                  ? 'bg-[#387ED1] text-white shadow-sm'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               {tab.label}
@@ -125,10 +125,10 @@ const MasterBookings = () => {
       </div>
 
       {/* Bookings Table */}
-      <div className="rounded-2xl bg-[#0F172A] border border-[#1E293B] overflow-hidden shadow-lg">
+      <div className="rounded-[24px] bg-[#0E0C22]/90 border border-purple-500/20 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#111827] text-[#94A3B8] uppercase text-[10px] tracking-wider border-b border-[#1E293B]">
+            <thead className="bg-[#070512] text-slate-400 uppercase text-[10px] tracking-wider border-b border-purple-500/20">
               <tr>
                 <th className="py-3 px-4">Ticket & Booking ID</th>
                 <th className="py-3 px-4">Attendee Details</th>
@@ -138,46 +138,46 @@ const MasterBookings = () => {
                 <th className="py-3 px-4 text-right">Date Issued</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E293B]">
+            <tbody className="divide-y divide-purple-500/15">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
                     Loading master bookings...
                   </td>
                 </tr>
               ) : bookings.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-8 text-center text-slate-500">
                     No bookings found matching filters.
                   </td>
                 </tr>
               ) : (
                 bookings.map((b) => (
-                  <tr key={b._id} className="hover:bg-[#1E293B]/40 transition-colors">
+                  <tr key={b._id} className="hover:bg-purple-500/10 transition-colors">
                     <td className="py-3.5 px-4 font-mono">
-                      <p className="font-bold text-[#60A5FA]">{b.ticketCode}</p>
-                      <p className="text-[10px] text-[#64748B]">{b.bookingId}</p>
+                      <p className="font-bold text-cyan-300">{b.ticketCode}</p>
+                      <p className="text-[10px] text-slate-400">{b.bookingId}</p>
                     </td>
                     <td className="py-3.5 px-4">
                       <p className="font-semibold text-white">{b.attendeeDetails?.fullName || b.user?.fullName}</p>
-                      <p className="text-[10px] text-[#64748B]">
+                      <p className="text-[10px] text-slate-400">
                         ID: {b.attendeeDetails?.studentOrEmployeeId || b.user?.studentOrEmployeeId} • {b.attendeeDetails?.department || b.user?.department}
                       </p>
                     </td>
-                    <td className="py-3.5 px-4 text-[#94A3B8]">
+                    <td className="py-3.5 px-4 text-slate-300">
                       <p className="font-medium text-white line-clamp-1">{b.event?.title}</p>
-                      <p className="text-[10px] text-[#64748B]">
+                      <p className="text-[10px] text-slate-400">
                         {b.event?.eventDate ? new Date(b.event.eventDate).toLocaleDateString() : 'TBD'} • {b.event?.venue}
                       </p>
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
                           b.status === 'confirmed'
-                            ? 'bg-[#10B981]/20 text-[#10B981]'
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                             : b.status === 'attended'
-                            ? 'bg-[#387ED1]/20 text-[#60A5FA]'
-                            : 'bg-[#EF4444]/20 text-[#EF4444]'
+                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30'
+                            : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                         }`}
                       >
                         {b.status}
@@ -185,16 +185,16 @@ const MasterBookings = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
                           b.checkInStatus === 'checked_in'
-                            ? 'bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/30'
-                            : 'bg-[#1E293B] text-[#64748B]'
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-[#161233] text-slate-400 border border-purple-500/20'
                         }`}
                       >
                         {b.checkInStatus === 'checked_in' ? 'Checked In' : 'Unchecked'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right text-[#64748B] font-mono text-[11px]">
+                    <td className="py-3.5 px-4 text-right text-slate-400 font-mono text-[11px]">
                       {new Date(b.createdAt).toLocaleDateString()}
                     </td>
                   </tr>
